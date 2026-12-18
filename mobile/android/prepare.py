@@ -20,14 +20,22 @@ host = host.replace("//% MAIN_ACTIVITY_BODY", Path("mobile/android/ActivityMetho
 surface_change = "QuadNative.surfaceOnSurfaceChanged(surface, width, height);"
 assert host.count(surface_change) == 1
 host = host.replace(surface_change, surface_change + "\n        ((MainActivity)getContext()).requestDisplayRate(surface);")
+key = "public boolean onKey(View v, int keyCode, KeyEvent event) {"
+assert host.count(key) == 1
+host = host.replace(key,key + """
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+                || keyCode == KeyEvent.KEYCODE_VOLUME_MUTE) return false;
+""")
 on_stop = "super.onStop();"
 assert host.count(on_stop) == 1
-host = host.replace(on_stop, on_stop + "\n        applyBackgroundIcon();")
+host = host.replace(on_stop, on_stop + "\n        if (isFinishing()) applyBackgroundIcon();")
 for hook, call in [("ON_RESUME", "postFrameCallback"), ("ON_PAUSE", "removeFrameCallback")]:
     marker = "//% MAIN_ACTIVITY_" + hook
     assert host.count(marker) == 1
-    host = host.replace(marker, f"android.view.Choreographer.getInstance().{call}(frameClock);")
+    lifecycle = ("setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC); if (apkUpdate == null) apkUpdate = new ApkUpdate(this); apkUpdate.resume();" if hook=="ON_RESUME" else "saveActiveRun(); if (apkUpdate != null) apkUpdate.pause();")
+    host = host.replace(marker, lifecycle + f"android.view.Choreographer.getInstance().{call}(frameClock);")
 (output / "java/MainActivity.java").write_text(host)
+shutil.copy("mobile/android/ApkUpdate.java",output / "java")
 shutil.copy(java / "QuadNative.java", output / "java")
 shutil.copy("assets/art/launcher.png", output / "res/drawable-xxxhdpi/cars_foreground.png")
 (output / "res/drawable-nodpi/steady_lanes.png").unlink(missing_ok=True)

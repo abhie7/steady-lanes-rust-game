@@ -7,7 +7,7 @@ use std::path::PathBuf;
 mod android;
 #[cfg(target_os = "android")]
 pub use android::{
-    check_updates, frame_seconds, pulse, report_input_timing, save_path, start_clock,
+    check_updates, frame_seconds, pulse, report_input_timing, save_path, show_memory, start_clock,
     take_touch_time, theme_icon,
 };
 
@@ -48,3 +48,36 @@ pub fn theme_icon(index: usize) {
 }
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub fn theme_icon(_: usize) {}
+
+pub fn open_project(releases: bool) {
+    #[cfg(target_os = "ios")]
+    {
+        extern "C" {
+            fn steady_project(releases: i32);
+        }
+        unsafe {
+            steady_project(releases as i32);
+        }
+    }
+    #[cfg(target_os = "android")]
+    {
+        let _ = releases;
+        android::open_project();
+    }
+    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    {
+        let url = if releases {
+            "https://github.com/abhie7/steady-lanes-rust-game/releases/latest"
+        } else {
+            "https://github.com/abhie7/steady-lanes-rust-game"
+        };
+        let command = if cfg!(target_os = "macos") {
+            "open"
+        } else if cfg!(target_os = "windows") {
+            "explorer"
+        } else {
+            "xdg-open"
+        };
+        let _ = std::process::Command::new(command).arg(url).spawn();
+    }
+}

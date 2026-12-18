@@ -186,10 +186,10 @@ impl Input {
             }
             Screen::History => {
                 if escape || enter {
-                    app.act(Settings);
+                    app.act(GameSettings);
                 }
             }
-            Screen::Settings => {
+            Screen::GameSettings | Screen::About | Screen::Settings => {
                 if enter || escape {
                     app.act(Home);
                 }

@@ -20,7 +20,7 @@ const TURN_SECONDS: f32 = 0.14;
 const CAR_HALF_HEIGHT: f32 = 30.;
 const CAR_HALF_WIDTH: f32 = 14.;
 
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct Car {
     pub x: f32,
     pub previous_x: f32,
@@ -52,7 +52,7 @@ impl Car {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Debug)]
+#[derive(Clone, Copy, PartialEq, Debug, serde::Serialize, serde::Deserialize)]
 pub enum Shape {
     Circle,
     Block,
@@ -67,7 +67,7 @@ impl Shape {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct Item {
     pub side: usize,
     pub lane: u8,
@@ -86,7 +86,7 @@ impl Item {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Debug)]
+#[derive(Clone, Copy, PartialEq, Debug, serde::Serialize, serde::Deserialize)]
 pub enum Mistake {
     Miss,
     Crash,
@@ -98,10 +98,13 @@ pub struct Feedback {
     pub mistake: Option<Mistake>,
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Run {
     pub cars: Vec<Car>,
     pub items: Vec<Item>,
     pub score: u32,
+    pub previous_best: u32,
+    pub record_tick: Option<u64>,
     pub ticks: u64,
     pub practice: bool,
     pub start_level: usize,
@@ -138,6 +141,12 @@ impl Run {
             },
             items: Vec::with_capacity(10),
             score: 0,
+            previous_best: if four {
+                prefs.four_best[prefs.index(prefs.level)]
+            } else {
+                prefs.best()
+            },
+            record_tick: None,
             ticks: 0,
             practice,
             start_level: prefs.level,
@@ -299,6 +308,9 @@ impl Run {
             }
             item.y < TRACK_HEIGHT + item.shape.half_size() + self.step_distance
         });
+        if !self.practice && self.score > self.previous_best && self.record_tick.is_none() {
+            self.record_tick = Some(self.ticks);
+        }
         if let Some((mistake, item)) = failure {
             feedback.mistake = Some(mistake);
             if self.practice {

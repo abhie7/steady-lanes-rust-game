@@ -111,3 +111,17 @@ pub fn check_updates() {
         miniquad::call_void_method!(env, ACTIVITY, "checkUpdates", "()V");
     }
 }
+
+pub fn show_memory() {
+    unsafe {
+        let env = attach_jni_env();
+        miniquad::call_void_method!(env, ACTIVITY, "showMemory", "()V");
+    }
+}
+
+pub fn open_project() {
+    unsafe {
+        let env = attach_jni_env();
+        miniquad::call_void_method!(env, ACTIVITY, "openProject", "()V");
+    }
+}

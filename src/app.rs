@@ -18,10 +18,14 @@ pub(crate) enum Action {
     Resume,
     Home,
     Settings,
+    GameSettings,
+    About,
     History,
     HistoryPage(usize),
-    #[cfg(target_os = "android")]
     Updates,
+    Github,
+    #[cfg(target_os = "android")]
+    Memory,
     Speed(usize),
     Rising(bool),
     Theme(usize),
@@ -35,6 +39,8 @@ pub(crate) enum Action {
 pub(crate) enum Screen {
     Home,
     Settings,
+    GameSettings,
+    About,
     History,
     Run,
     Pause,
@@ -117,6 +123,48 @@ impl App {
         self.save_error |= result.is_err();
     }
 
+    #[cfg(any(target_os = "android", test))]
+    pub(crate) fn checkpoint(&mut self) {
+        if matches!(self.screen, Screen::Run | Screen::Countdown | Screen::Pause) {
+            self.screen = Screen::Pause;
+            self.screen_time = 0.;
+            let path = self.path.with_extension("run-v1");
+            let temp = path.with_extension("checkpoint-tmp");
+            self.save_error |= (|| -> std::io::Result<()> {
+                std::fs::create_dir_all(path.parent().unwrap())?;
+                std::fs::write(&temp, serde_json::to_vec(&self.run)?)?;
+                std::fs::rename(temp, path)
+            })()
+            .is_err();
+        }
+    }
+
+    #[cfg(any(target_os = "android", test))]
+    pub(crate) fn restore(&mut self) {
+        let path = self.path.with_extension("run-v1");
+        if let Some(run) = std::fs::read(path)
+            .ok()
+            .and_then(|raw| serde_json::from_slice::<Run>(&raw).ok())
+        {
+            if matches!(run.cars.len(), 2 | 4)
+                && run.ended.is_none()
+                && run.start_level < game::SPEEDS.len()
+                && run
+                    .items
+                    .iter()
+                    .all(|i| i.side < run.cars.len() && i.lane < 2)
+            {
+                self.run = run;
+                self.screen = Screen::Pause;
+            }
+        }
+    }
+
+    fn clear_checkpoint(&self) {
+        #[cfg(any(target_os = "android", test))]
+        let _ = std::fs::remove_file(self.path.with_extension("run-v1"));
+    }
+
     fn save(&mut self) {
         self.save_error = self.prefs.save(&self.path).is_err();
     }
@@ -136,7 +184,7 @@ impl App {
             }
             FinishTour => {
                 self.screen = if self.replaying_tour {
-                    Screen::Settings
+                    Screen::GameSettings
                 } else {
                     Screen::Home
                 };
@@ -159,6 +207,7 @@ impl App {
             Pause => self.screen = Screen::Pause,
             Resume => self.screen = Screen::Countdown,
             Home => {
+                self.clear_checkpoint();
                 if self.screen == Screen::Pause {
                     self.record_run("Quit");
                 }
@@ -179,7 +228,14 @@ impl App {
                 self.history_page = page.min(self.history.len().saturating_sub(1) / 10)
             }
             #[cfg(target_os = "android")]
+            Memory => platform::show_memory(),
+            #[cfg(target_os = "android")]
             Updates => platform::check_updates(),
+            GameSettings => self.screen = Screen::GameSettings,
+            About => self.screen = Screen::About,
+            Github => platform::open_project(false),
+            #[cfg(not(target_os = "android"))]
+            Updates => platform::open_project(true),
             Settings => self.screen = Screen::Settings,
             Speed(level) if level == self.prefs.level => return,
             Rising(on) if on == self.prefs.rising => return,
@@ -261,6 +317,7 @@ impl App {
             result.pickups += event.pickups;
             result.mistake = result.mistake.or(event.mistake);
             if self.run.ended.is_some() {
+                self.clear_checkpoint();
                 self.screen = Screen::Results;
                 self.screen_time = 0.;
                 let record = if self.run.cars.len() == 4 {
@@ -333,6 +390,25 @@ mod tests {
         assert_eq!(app.run.cars.len(), 4);
         fs::remove_file(app.path.with_extension("runs")).unwrap();
         fs::remove_file(app.path).unwrap();
+    }
+
+    #[test]
+    fn checkpoint_restores_four_cars_and_record_progress() {
+        let mut app = test_app("checkpoint");
+        app.act(Action::StartFour(false));
+        app.act(Action::Steer(2));
+        app.run.score = 7;
+        app.advance(STEP, &mut 0.);
+        app.checkpoint();
+        let mut restored = App::new(app.path.clone(), 100);
+        restored.restore();
+        assert_eq!(restored.screen, Screen::Pause);
+        assert_eq!(restored.run.record_tick, Some(1));
+        assert_eq!(
+            serde_json::to_value(&restored.run).unwrap(),
+            serde_json::to_value(&app.run).unwrap()
+        );
+        restored.clear_checkpoint();
     }
 
     #[test]
@@ -441,7 +517,7 @@ mod tests {
         assert_eq!(App::new(app.path.clone(), 7).screen, Screen::Home);
         app.act(Action::Tour);
         app.act(Action::FinishTour);
-        assert_eq!(app.screen, Screen::Settings);
+        assert_eq!(app.screen, Screen::GameSettings);
         fs::remove_file(app.path).unwrap();
     }
 }

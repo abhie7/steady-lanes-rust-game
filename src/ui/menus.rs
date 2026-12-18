@@ -19,7 +19,18 @@ const STOP_STEP: f32 = 308. / LAST_SPEED as f32;
 const GUIDE_SKIP: Rect = Rect::new(291., 28., 77., 50.);
 const TOUR_ROW: Rect = Rect::new(24., 638., 165., 45.);
 
-const MODES: Rect = Rect::new(256., 27., 54., 54.);
+const TABS: [(Screen, Action, &str); 4] = [
+    (Screen::Settings, Settings, "General"),
+    (Screen::GameSettings, GameSettings, "Game"),
+    (Screen::Modes, Modes, "Modes"),
+    (Screen::About, About, "About"),
+];
+fn tab(i: usize) -> Rect {
+    Rect::new(24. + 86. * i as f32, 92., 83., 66.)
+}
+fn about_row(i: usize) -> Rect {
+    Rect::new(24., 426. + 56. * i as f32, 342., 52.)
+}
 const PREV: Rect = Rect::new(24., 638., 165., 45.);
 const NEXT: Rect = Rect::new(202., 638., 164., 45.);
 pub(super) fn buttons(screen: Screen) -> [Rect; 2] {
@@ -43,17 +54,27 @@ pub fn on_slider(point: Vec2) -> bool {
 fn swatch(i: usize) -> Rect {
     Rect::new(
         24. + 176. * (i % 2) as f32,
-        147. + 87. * (i / 2) as f32,
+        233. + 87. * (i / 2) as f32,
         166.,
         77.,
     )
 }
 fn option(i: usize) -> Rect {
-    Rect::new(24., 451. + 58. * i as f32, 342., 58.)
+    Rect::new(24., 213. + 58. * i as f32, 342., 58.)
 }
 
 pub fn hit(app: &App, point: Vec2) -> Option<Action> {
     let inside = |r: Rect| r.contains(point);
+    if TABS.iter().any(|(screen, _, _)| *screen == app.screen) {
+        if inside(BACK) {
+            return Some(Home);
+        }
+        for (i, (_, action, _)) in TABS.iter().enumerate() {
+            if inside(tab(i)) {
+                return Some(*action);
+            }
+        }
+    }
     match app.screen {
         Screen::Guide(stage) => {
             if stage == Lesson::Complete && inside(PLAY) {
@@ -69,10 +90,6 @@ pub fn hit(app: &App, point: Vec2) -> Option<Action> {
             }
         }
         Screen::Home => {
-            if inside(MODES) {
-                return Some(Modes);
-            }
-
             if inside(PLAY) {
                 return Some(Start(false));
             }
@@ -89,7 +106,7 @@ pub fn hit(app: &App, point: Vec2) -> Option<Action> {
         }
         Screen::History => {
             if inside(BACK) || inside(SECOND) {
-                return Some(Settings);
+                return Some(GameSettings);
             }
             if inside(PREV) && app.history_page > 0 {
                 return Some(HistoryPage(app.history_page - 1));
@@ -113,24 +130,37 @@ pub fn hit(app: &App, point: Vec2) -> Option<Action> {
             }
             return on_slider(point).then(|| Speed(slider_level(point.x)));
         }
-        Screen::Settings => {
+        Screen::About => {
+            if inside(about_row(0)) {
+                return Some(Github);
+            }
+            if inside(about_row(1)) {
+                return Some(Updates);
+            }
+            #[cfg(target_os = "android")]
+            if inside(about_row(2)) {
+                return Some(Memory);
+            }
+        }
+        Screen::GameSettings => {
             if inside(NEXT) {
                 return Some(History);
             }
-            #[cfg(target_os = "android")]
-            if inside(SECOND) {
-                return Some(Updates);
-            }
             if inside(TOUR_ROW) {
                 return Some(Tour);
-            }
-            if inside(BACK) || inside(SECOND) {
-                return Some(Home);
             }
             for i in 0..6 {
                 if inside(swatch(i)) {
                     return Some(Action::Theme(i));
                 }
+            }
+        }
+        Screen::Settings => {
+            if inside(MODE) {
+                return Some(Rising(point.x > CENTER));
+            }
+            if on_slider(point) {
+                return Some(Speed(slider_level(point.x)));
             }
             for (i, a) in [Sound, Haptics, Reduce].into_iter().enumerate() {
                 if inside(option(i)) {
@@ -179,15 +209,6 @@ impl Ui {
     pub(super) fn home(&self, prefs: &Preferences, held: Option<Action>) {
         let t = self.theme;
         self.mark();
-        let c = MODES.center();
-        let size = 46. - self.motion.pressure(Modes) * 3.;
-        self.glass
-            .surface(Rect::new(c.x - size / 2., c.y - size / 2., size, size), t);
-        for x in [-6., 5.] {
-            for y in [-6., 5.] {
-                rounded(Rect::new(c.x + x - 3.5, c.y + y - 3.5, 8., 8.), 2., t.ink);
-            }
-        }
         let button = 46. - self.motion.pressure(Settings) * 3.;
         self.glass.surface(
             Rect::new(343. - button / 2., 54. - button / 2., button, button),
@@ -369,84 +390,187 @@ impl Ui {
         }
     }
 
-    pub(super) fn settings(&self, prefs: &Preferences) {
+    pub(super) fn settings(&self, app: &App, held: Option<Action>) {
         let t = self.theme;
         self.glass.surface(Rect::new(23., 32., 44., 44.), t);
         draw_line(49., 46., 41., 54., 2.2, t.ink);
         draw_line(41., 54., 49., 62., 2.2, t.ink);
         self.label("Settings", CENTER, 54., 24., t.ink, true);
-        self.label("Theme", 54., 118., 18., t.ink, true);
-        for i in 0..6 {
-            let candidate = theme::Theme::new(i);
-            let amount = self.motion.themes[i];
-            let pressure = self.motion.pressure(Action::Theme(i));
-            let inset = if self.reduced_motion {
-                0.
-            } else {
-                pressure * 2. - amount * 1.5
-            };
-            let mut r = swatch(i);
-            r = Rect::new(r.x + inset, r.y + inset, r.w - inset * 2., r.h - inset * 2.);
-            let fill = mix(
-                t.surface(),
-                Color {
-                    a: 0.52,
-                    ..mix(t.tone(0.13), t.cars[1], 0.38)
-                },
-                amount,
+        for (i, (screen, _, name)) in TABS.iter().enumerate() {
+            let rect = tab(i);
+            let c = rect.center();
+            let on = app.screen == *screen;
+            let ink = if on { t.ink } else { t.tone(0.65) };
+            if on {
+                self.glass.surface(rect, t);
+            }
+            let x = c.x;
+            let y = c.y - 9.;
+            match i {
+                0 => {
+                    for (dy, dx) in [(-5., -4.), (5., 4.)] {
+                        draw_line(x - 10., y + dy, x + 10., y + dy, 2., ink);
+                        draw_circle(x + dx, y + dy, 3., ink);
+                    }
+                }
+                1 => {
+                    draw_circle_lines(x - 5., y - 3., 6., 2., ink);
+                    draw_rectangle_lines(x + 1., y, 10., 10., 2., ink);
+                }
+                2 => {
+                    rounded(Rect::new(x - 13., y - 7., 26., 14.), 6., ink);
+                    let cut = t.background;
+                    draw_line(x - 9., y, x - 3., y, 1.6, cut);
+                    draw_line(x - 6., y - 3., x - 6., y + 3., 1.6, cut);
+                    draw_circle(x + 6., y - 2., 1.6, cut);
+                    draw_circle(x + 9., y + 1., 1.6, cut);
+                }
+                _ => {
+                    draw_circle_lines(x, y, 9., 2., ink);
+                    draw_circle(x, y - 4., 1.3, ink);
+                    draw_line(x, y - 1., x, y + 5., 2., ink);
+                }
+            }
+            self.label(name, x, c.y + 15., 14., ink, on);
+        }
+        let prefs = &app.prefs;
+        if app.screen == Screen::Modes {
+            self.modes(app, held);
+            return;
+        }
+        if app.screen == Screen::About {
+            self.left_label("Steady Lanes", 28., 216., 32., t.ink);
+            self.left_label(
+                concat!("Version ", env!("CARGO_PKG_VERSION"), " · Build 13"),
+                28.,
+                255.,
+                16.,
+                t.tone(0.75),
             );
-            self.glass.lens(r, 22., fill, t, 0.85 + amount * 0.15, None);
-            let cx = r.center().x;
-            let cy = r.center().y - 12.;
-            let sample = Rect::new(cx - 35., cy - 13., 70., 26.);
-            self.glass
-                .lens(sample, 13., candidate.background, candidate, 0.65, None);
-            self.object(
-                Shape::Circle,
-                vec2(cx - 12., cy),
-                14.,
-                candidate.cars[0],
-                0.,
+            for (i, line) in [
+                "An open-source arcade game for two thumbs.",
+                "Built with Rust and Macroquad. Play offline,",
+                "collect circles, and beat your own best.",
+            ]
+            .iter()
+            .enumerate()
+            {
+                self.left_label(line, 28., 313. + 25. * i as f32, 16., t.ink);
+            }
+            for (i, label) in ["GitHub repository", "Check for updates", "Memory use"]
+                .iter()
+                .enumerate()
+            {
+                if i == 2 && !cfg!(target_os = "android") {
+                    break;
+                }
+                let row = about_row(i);
+                self.left_label(label, row.x + 4., row.center().y, 17., t.ink);
+                self.label("›", 346., row.center().y, 22., t.tone(0.7), false);
+                draw_line(28., row.y + row.h, 362., row.y + row.h, 1., t.tone(0.2));
+            }
+            self.left_label(
+                "github.com/abhie7/steady-lanes-rust-game",
+                28.,
+                642.,
+                15.,
+                t.tone(0.75),
             );
-            self.object(Shape::Block, vec2(cx + 12., cy), 13., candidate.cars[1], 0.);
-            if prefs.theme == i {
-                let center = vec2(r.x + r.w - 19., r.y + 18.);
-                let radius = if prefs.reduced_motion {
-                    9.
+            return;
+        }
+        if app.screen == Screen::GameSettings {
+            self.label("Theme", 54., 201., 18., t.ink, true);
+            for i in 0..6 {
+                let candidate = theme::Theme::new(i);
+                let amount = self.motion.themes[i];
+                let pressure = self.motion.pressure(Action::Theme(i));
+                let inset = if self.reduced_motion {
+                    0.
                 } else {
-                    6. + 3. * amount
+                    pressure * 2. - amount * 1.5
                 };
-                draw_circle(center.x, center.y, radius, t.cars[1]);
-                let color = t.accent_ink();
-                draw_line(
-                    center.x - 4.,
-                    center.y,
-                    center.x - 1.,
-                    center.y + 3.,
-                    1.7,
-                    color,
+                let mut r = swatch(i);
+                r = Rect::new(r.x + inset, r.y + inset, r.w - inset * 2., r.h - inset * 2.);
+                let fill = mix(
+                    t.surface(),
+                    Color {
+                        a: 0.52,
+                        ..mix(t.tone(0.13), t.cars[1], 0.38)
+                    },
+                    amount,
                 );
-                draw_line(
-                    center.x - 1.,
-                    center.y + 3.,
-                    center.x + 4.,
-                    center.y - 3.,
-                    1.7,
-                    color,
+                self.glass.lens(r, 22., fill, t, 0.85 + amount * 0.15, None);
+                let cx = r.center().x;
+                let cy = r.center().y - 12.;
+                let sample = Rect::new(cx - 35., cy - 13., 70., 26.);
+                self.glass
+                    .lens(sample, 13., candidate.background, candidate, 0.65, None);
+                self.object(
+                    Shape::Circle,
+                    vec2(cx - 12., cy),
+                    14.,
+                    candidate.cars[0],
+                    0.,
+                );
+                self.object(Shape::Block, vec2(cx + 12., cy), 13., candidate.cars[1], 0.);
+                if prefs.theme == i {
+                    let center = vec2(r.x + r.w - 19., r.y + 18.);
+                    let radius = if prefs.reduced_motion {
+                        9.
+                    } else {
+                        6. + 3. * amount
+                    };
+                    draw_circle(center.x, center.y, radius, t.cars[1]);
+                    let color = t.accent_ink();
+                    draw_line(
+                        center.x - 4.,
+                        center.y,
+                        center.x - 1.,
+                        center.y + 3.,
+                        1.7,
+                        color,
+                    );
+                    draw_line(
+                        center.x - 1.,
+                        center.y + 3.,
+                        center.x + 4.,
+                        center.y - 3.,
+                        1.7,
+                        color,
+                    );
+                }
+                self.label(
+                    candidate.name,
+                    r.center().x,
+                    r.center().y + 17.,
+                    15.,
+                    t.ink,
+                    prefs.theme == i,
                 );
             }
+            self.glass.surface(TOUR_ROW, t);
             self.label(
-                candidate.name,
-                r.center().x,
-                r.center().y + 17.,
-                15.,
+                "Replay tour",
+                TOUR_ROW.center().x,
+                TOUR_ROW.center().y,
+                16.,
                 t.ink,
-                prefs.theme == i,
+                false,
             );
+            self.glass.surface(NEXT, t);
+            self.label(
+                "Run history",
+                NEXT.center().x,
+                NEXT.center().y,
+                16.,
+                t.ink,
+                false,
+            );
+            return;
         }
-        self.label("Preferences", 78., 434., 18., t.ink, true);
+        self.label("Preferences", 78., 193., 18., t.ink, true);
         self.glass.lens(
-            Rect::new(24., 451., 342., 174.),
+            Rect::new(24., 213., 342., 174.),
             24.,
             t.surface(),
             t,
@@ -487,58 +611,28 @@ impl Ui {
                 Some((track, color)),
             );
         }
-        self.glass.surface(TOUR_ROW, t);
-        self.label(
-            "Replay tour",
-            TOUR_ROW.center().x,
-            TOUR_ROW.center().y,
-            16.,
-            t.ink,
-            false,
-        );
-        self.glass.surface(NEXT, t);
-        self.label(
-            "Run history",
-            NEXT.center().x,
-            NEXT.center().y,
-            16.,
-            t.ink,
-            false,
-        );
-        #[cfg(target_os = "android")]
-        self.button(SECOND, "Check for updates", true);
-        #[cfg(not(target_os = "android"))]
-        self.button(SECOND, "Done", true);
-        self.label(
-            concat!("v", env!("CARGO_PKG_VERSION"), " · build 11"),
-            CENTER,
-            770.,
-            14.,
-            t.tone(0.8),
-            false,
-        );
+        self.speed_controls(prefs, held);
     }
 
     pub(super) fn modes(&self, app: &App, held: Option<Action>) {
         let t = self.theme;
-        self.button(BACK, "‹", false);
-        self.label("Game modes", CENTER, 54., 24., t.ink, true);
-        self.label("Four cars", CENTER, 158., 32., t.ink, true);
+
+        self.label("Four cars", CENTER, 200., 32., t.ink, true);
         self.label(
             "The normal game, but on steroids.",
             CENTER,
-            201.,
+            239.,
             18.,
             t.ink,
             false,
         );
         for side in 0..4 {
-            self.coupe(96. + side as f32 * 66., 263., 64., side, 0.);
+            self.coupe(96. + side as f32 * 66., 294., 58., side, 0.);
         }
         self.label(
             "Four tap zones. Two per thumb.",
             CENTER,
-            333.,
+            351.,
             17.,
             t.ink,
             false,
@@ -710,7 +804,37 @@ impl Ui {
             1.,
             None,
         );
-        self.label("Run over", CENTER, 240., 32., t.ink, true);
+        let record = app.run.record_tick.is_some();
+        if record && !self.reduced_motion && app.screen_time < 1.5 {
+            let time = app.screen_time as f32;
+            for i in 0..28 {
+                let direction = if i % 2 == 0 { 1. } else { -1. };
+                let x = CENTER + direction * (130. - time * (20. + (i * 17 % 100) as f32));
+                let y = 257. - time * (110. + (i * 31 % 155) as f32) + 145. * time * time;
+                let mut color = t.cars[i % 4];
+                color.a = (1.5 - time).min(1.);
+                draw_line(
+                    x,
+                    y,
+                    x + 4. * (time * 5. + i as f32).cos(),
+                    y + 5.,
+                    3.,
+                    color,
+                );
+            }
+        }
+        self.label(
+            if record {
+                "New personal best!"
+            } else {
+                "Run over"
+            },
+            CENTER,
+            240.,
+            32.,
+            t.ink,
+            true,
+        );
         self.label(
             match app.run.ended {
                 Some(Mistake::Miss) => "Missed a circle",

@@ -19,11 +19,11 @@ Collect the circles and avoid filled squares. Both shapes match their car. Fixed
 
 Resume counts 1, 2, 3 over the frozen road. After a loss, wait for the two buttons to brighten (550 ms) and tap Retry or Home. Earlier touches cannot trigger them.
 
-The four-tile icon on Home → Game modes → Start scored run starts four-car play. Each quarter of the road controls its own car across two lanes (A/S/K/L on desktop). Its records are separate from classic runs.
+Settings → Modes → Start scored run starts four-car play. Each quarter of the road controls its own car across two lanes (A/S/K/L on desktop). Its records are separate from classic runs.
 
-Settings → Run history lists completed runs and runs exited through Pause, newest first. Android’s Check for updates contacts the public GitHub release feed on demand and opens the newer release for download.
+Settings → Game → Run history lists completed runs and runs exited through Pause, newest first. Android’s Check for updates contacts the public GitHub release feed on demand and downloads the newer APK with a progress indicator, checks its package and signing certificate, and opens the Android installation prompt. Tap Memory use in Settings → About for current process PSS. Switching apps pauses and checkpoints an active Android run for recovery.
 
-When updating, install over the existing app to retain your settings. Scores for matching speed labels carry over. The old save is backed up on the first write. Retired half-step presets round down to the next available whole speed. Open Settings → Replay tour for the playable driving lesson. Steer with either thumb, or use A/D or the arrow keys on Mac.
+When updating, install over the existing app to retain your settings. Scores for matching speed labels carry over. The old save is backed up on the first write. Retired half-step presets round down to the next available whole speed. Open Settings → Game → Replay tour for the playable driving lesson. Steer with either thumb, or use A/D or the arrow keys on Mac.
 
 ## Local development
 

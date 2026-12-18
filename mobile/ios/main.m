@@ -31,3 +31,10 @@ void steady_theme_icon(int index) {
         }];
     });
 }
+
+void steady_project(int releases) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSString *path = releases ? @"https://github.com/abhie7/steady-lanes-rust-game/releases/latest" : @"https://github.com/abhie7/steady-lanes-rust-game";
+        [UIApplication.sharedApplication openURL:[NSURL URLWithString:path] options:@{} completionHandler:nil];
+    });
+}

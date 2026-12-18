@@ -43,6 +43,20 @@ pub extern "C" fn steady_main() {
     launch();
 }
 
+#[cfg(target_os = "android")]
+static ANDROID_APP: std::sync::Mutex<Option<App>> = std::sync::Mutex::new(None);
+
+#[cfg(target_os = "android")]
+#[no_mangle]
+extern "system" fn Java_app_steadylanes_game_MainActivity_saveActiveRun(
+    _: *mut std::ffi::c_void,
+    _: *mut std::ffi::c_void,
+) {
+    if let Some(app) = ANDROID_APP.lock().unwrap().as_mut() {
+        app.checkpoint();
+    }
+}
+
 async fn play() {
     #[cfg(target_os = "android")]
     platform::start_clock();
@@ -66,6 +80,11 @@ async fn play() {
         ui.preview(&mut app).await;
         return;
     }
+    #[cfg(target_os = "android")]
+    {
+        app.restore();
+        *ANDROID_APP.lock().unwrap() = Some(app);
+    }
     let mut lag = 0.;
     loop {
         #[cfg(target_os = "android")]
@@ -74,29 +93,37 @@ async fn play() {
         let frame = get_frame_time() as f64;
         #[cfg(target_os = "android")]
         let touch_time = platform::take_touch_time();
-        ui.layout();
-        let previous = app.screen;
-        input.handle(&mut app, &ui, subscriber);
-        let dt = if previous == app.screen { frame } else { 0. };
-        let event = app.advance(dt, &mut lag);
-        if event.pickups > 0 || event.mistake.is_some() {
-            if app.prefs.haptics {
-                platform::pulse();
-            }
-            if app.prefs.sound {
-                let cue = if event.mistake.is_some() {
-                    &miss
-                } else {
-                    &ring
-                };
-                if let Some(sound) = cue {
-                    play_sound_once(sound);
+        {
+            #[cfg(target_os = "android")]
+            let mut guard = ANDROID_APP.lock().unwrap();
+            #[cfg(target_os = "android")]
+            let app = guard.as_mut().unwrap();
+            #[cfg(not(target_os = "android"))]
+            let app = &mut app;
+            ui.layout();
+            let previous = app.screen;
+            input.handle(app, &ui, subscriber);
+            let dt = if previous == app.screen { frame } else { 0. };
+            let event = app.advance(dt, &mut lag);
+            if event.pickups > 0 || event.mistake.is_some() {
+                if app.prefs.haptics {
+                    platform::pulse();
+                }
+                if app.prefs.sound {
+                    let cue = if event.mistake.is_some() {
+                        &miss
+                    } else {
+                        &ring
+                    };
+                    if let Some(sound) = cue {
+                        play_sound_once(sound);
+                    }
                 }
             }
+            ui.render(app, (lag / STEP) as f32, input.held_button(), frame as f32);
+            #[cfg(target_os = "android")]
+            platform::report_input_timing(touch_time);
         }
-        ui.render(&app, (lag / STEP) as f32, input.held_button(), frame as f32);
-        #[cfg(target_os = "android")]
-        platform::report_input_timing(touch_time);
         next_frame().await;
     }
 }

@@ -141,7 +141,9 @@ impl Ui {
                 app.prefs.level
             };
             app.prefs.four_best[app.prefs.index(level)]
-        } else if matches!(app.screen, Screen::Results | Screen::Pause) && app.run.cars.len() == 4 {
+        } else if matches!(app.screen, Screen::Run | Screen::Results | Screen::Pause)
+            && app.run.cars.len() == 4
+        {
             app.prefs.four_best[app.prefs.index(app.run.start_level)]
         } else if let Some(crate::app::Action::Speed(level)) = held {
             app.prefs.best_at(level)
@@ -176,8 +178,9 @@ impl Ui {
         match app.screen {
             Screen::Home => self.home(&app.prefs, held),
             Screen::History => self.history(app),
-            Screen::Modes => self.modes(app, held),
-            Screen::Settings => self.settings(&app.prefs),
+            Screen::Modes | Screen::GameSettings | Screen::About | Screen::Settings => {
+                self.settings(app, held)
+            }
             Screen::Run => self.road(&app.run, alpha, app.prefs.reduced_motion),
             Screen::Pause | Screen::Countdown => {
                 self.road(&app.run, alpha, app.prefs.reduced_motion);
@@ -354,6 +357,9 @@ impl Ui {
             (Screen::Home, 0, "home"),
             (Screen::Run, 0, "play"),
             (Screen::Settings, 0, "settings"),
+            (Screen::GameSettings, 0, "settings-game"),
+            (Screen::Modes, 0, "settings-modes"),
+            (Screen::About, 0, "settings-about"),
             (Screen::Pause, 0, "pause"),
             (Screen::Countdown, 0, "resume"),
             (Screen::Home, 1, "paper"),
