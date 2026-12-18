@@ -171,6 +171,12 @@ impl Input {
                 }
             }
             Screen::Modes => {
+                if left {
+                    app.act(Speed(app.prefs.level.saturating_sub(1)));
+                }
+                if right {
+                    app.act(Speed((app.prefs.level + 1).min(crate::game::LAST_SPEED)));
+                }
                 if escape {
                     app.act(Home);
                 }
@@ -180,7 +186,7 @@ impl Input {
             }
             Screen::History => {
                 if escape || enter {
-                    app.act(Home);
+                    app.act(Settings);
                 }
             }
             Screen::Settings => {

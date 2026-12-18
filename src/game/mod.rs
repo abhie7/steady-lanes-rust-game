@@ -108,6 +108,7 @@ pub struct Run {
     pub road_offset: f32,
     pub ended: Option<Mistake>,
     pub failure_item: Option<Item>,
+    pub practice_deaths: u32,
     pub practice_cue: Option<(u64, Mistake)>,
     pub step_distance: f32,
     pub flashes: [Option<(u64, u8)>; 4],
@@ -143,6 +144,7 @@ impl Run {
             road_offset: 0.,
             ended: None,
             failure_item: None,
+            practice_deaths: 0,
             practice_cue: None,
             step_distance: 0.,
             flashes: [None; 4],
@@ -300,6 +302,7 @@ impl Run {
         if let Some((mistake, item)) = failure {
             feedback.mistake = Some(mistake);
             if self.practice {
+                self.practice_deaths += 1;
                 self.practice_cue = Some((self.ticks, mistake));
             } else {
                 self.ended = Some(mistake);

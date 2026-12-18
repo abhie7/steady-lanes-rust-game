@@ -17,6 +17,8 @@ pub struct Ui {
     motion: motion::Motion,
     score: String,
     score_value: u32,
+    deaths: String,
+    death_count: u32,
     speed_hundredths: u32,
     speed_label: String,
     best_label: String,
@@ -46,6 +48,8 @@ impl Ui {
             motion: motion::Motion::default(),
             score: String::from("0"),
             score_value: 0,
+            deaths: "0".into(),
+            death_count: 0,
             speed_hundredths: 0,
             speed_label: String::with_capacity(8),
             best_value: 0,
@@ -120,20 +124,30 @@ impl Ui {
             self.speed_label.clear();
             let _ = write!(&mut self.speed_label, "{}.{:02}×", speed / 100, speed % 100);
         }
+        if self.death_count != app.run.practice_deaths {
+            self.death_count = app.run.practice_deaths;
+            self.deaths = self.death_count.to_string();
+        }
         if self.score_value != app.run.score {
             use std::fmt::Write;
             self.score_value = app.run.score;
             self.score.clear();
             let _ = write!(&mut self.score, "{}", self.score_value);
         }
-        let best =
-            if matches!(app.screen, Screen::Results | Screen::Pause) && app.run.cars.len() == 4 {
-                app.prefs.four_best[app.prefs.index(app.run.start_level)]
-            } else if let Some(crate::app::Action::Speed(level)) = held {
-                app.prefs.best_at(level)
+        let best = if app.screen == Screen::Modes {
+            let level = if let Some(crate::app::Action::Speed(i)) = held {
+                i
             } else {
-                app.prefs.best()
+                app.prefs.level
             };
+            app.prefs.four_best[app.prefs.index(level)]
+        } else if matches!(app.screen, Screen::Results | Screen::Pause) && app.run.cars.len() == 4 {
+            app.prefs.four_best[app.prefs.index(app.run.start_level)]
+        } else if let Some(crate::app::Action::Speed(level)) = held {
+            app.prefs.best_at(level)
+        } else {
+            app.prefs.best()
+        };
         if self.best_value != best {
             self.best_value = best;
             self.best_label = self.best_value.to_string();
@@ -162,7 +176,7 @@ impl Ui {
         match app.screen {
             Screen::Home => self.home(&app.prefs, held),
             Screen::History => self.history(app),
-            Screen::Modes => self.modes(app),
+            Screen::Modes => self.modes(app, held),
             Screen::Settings => self.settings(&app.prefs),
             Screen::Run => self.road(&app.run, alpha, app.prefs.reduced_motion),
             Screen::Pause | Screen::Countdown => {

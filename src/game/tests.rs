@@ -41,6 +41,7 @@ fn missing_and_practice() {
         run.items.push(item);
         assert_eq!(run.step().mistake, Some(Mistake::Miss));
         assert_eq!(run.ended.is_none(), practice);
+        assert_eq!(run.practice_deaths, u32::from(practice));
         if practice {
             run.items.push(item_at_car(1, 1, Shape::Block));
             run.step();

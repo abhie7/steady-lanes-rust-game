@@ -17,10 +17,9 @@ const SLIDER: Rect = Rect::new(24., 433., 342., 70.);
 const FIRST_STOP: f32 = 41.;
 const STOP_STEP: f32 = 308. / LAST_SPEED as f32;
 const GUIDE_SKIP: Rect = Rect::new(291., 28., 77., 50.);
-const TOUR_ROW: Rect = Rect::new(24., 638., 342., 45.);
+const TOUR_ROW: Rect = Rect::new(24., 638., 165., 45.);
 
-const MODES: Rect = Rect::new(130., 31., 115., 46.);
-const HISTORY_ICON: Rect = Rect::new(256., 27., 54., 54.);
+const MODES: Rect = Rect::new(256., 27., 54., 54.);
 const PREV: Rect = Rect::new(24., 638., 165., 45.);
 const NEXT: Rect = Rect::new(202., 638., 164., 45.);
 pub(super) fn buttons(screen: Screen) -> [Rect; 2] {
@@ -73,9 +72,6 @@ pub fn hit(app: &App, point: Vec2) -> Option<Action> {
             if inside(MODES) {
                 return Some(Modes);
             }
-            if inside(HISTORY_ICON) {
-                return Some(History);
-            }
 
             if inside(PLAY) {
                 return Some(Start(false));
@@ -93,7 +89,7 @@ pub fn hit(app: &App, point: Vec2) -> Option<Action> {
         }
         Screen::History => {
             if inside(BACK) || inside(SECOND) {
-                return Some(Home);
+                return Some(Settings);
             }
             if inside(PREV) && app.history_page > 0 {
                 return Some(HistoryPage(app.history_page - 1));
@@ -112,8 +108,15 @@ pub fn hit(app: &App, point: Vec2) -> Option<Action> {
             if inside(SECOND) {
                 return Some(StartFour(true));
             }
+            if inside(MODE) {
+                return Some(Rising(point.x > CENTER));
+            }
+            return on_slider(point).then(|| Speed(slider_level(point.x)));
         }
         Screen::Settings => {
+            if inside(NEXT) {
+                return Some(History);
+            }
             #[cfg(target_os = "android")]
             if inside(SECOND) {
                 return Some(Updates);
@@ -176,24 +179,15 @@ impl Ui {
     pub(super) fn home(&self, prefs: &Preferences, held: Option<Action>) {
         let t = self.theme;
         self.mark();
-        self.glass.surface(MODES, t);
-        self.label(
-            "Game modes",
-            MODES.center().x,
-            MODES.center().y,
-            15.,
-            t.ink,
-            false,
-        );
-        let c = HISTORY_ICON.center();
-        let radius = 23. - self.motion.pressure(History) * 1.5;
-        self.glass.surface(
-            Rect::new(c.x - radius, c.y - radius, 2. * radius, 2. * radius),
-            t,
-        );
-        draw_circle_lines(c.x, c.y, 10., 2., t.ink);
-        draw_line(c.x, c.y - 6., c.x, c.y, 2., t.ink);
-        draw_line(c.x, c.y, c.x + 5., c.y + 3., 2., t.ink);
+        let c = MODES.center();
+        let size = 46. - self.motion.pressure(Modes) * 3.;
+        self.glass
+            .surface(Rect::new(c.x - size / 2., c.y - size / 2., size, size), t);
+        for x in [-6., 5.] {
+            for y in [-6., 5.] {
+                rounded(Rect::new(c.x + x - 3.5, c.y + y - 3.5, 8., 8.), 2., t.ink);
+            }
+        }
         let button = 46. - self.motion.pressure(Settings) * 3.;
         self.glass.surface(
             Rect::new(343. - button / 2., 54. - button / 2., button, button),
@@ -502,12 +496,21 @@ impl Ui {
             t.ink,
             false,
         );
+        self.glass.surface(NEXT, t);
+        self.label(
+            "Run history",
+            NEXT.center().x,
+            NEXT.center().y,
+            16.,
+            t.ink,
+            false,
+        );
         #[cfg(target_os = "android")]
         self.button(SECOND, "Check for updates", true);
         #[cfg(not(target_os = "android"))]
         self.button(SECOND, "Done", true);
         self.label(
-            concat!("v", env!("CARGO_PKG_VERSION"), " · build 10"),
+            concat!("v", env!("CARGO_PKG_VERSION"), " · build 11"),
             CENTER,
             770.,
             14.,
@@ -516,43 +519,31 @@ impl Ui {
         );
     }
 
-    pub(super) fn modes(&self, app: &App) {
+    pub(super) fn modes(&self, app: &App, held: Option<Action>) {
         let t = self.theme;
         self.button(BACK, "‹", false);
         self.label("Game modes", CENTER, 54., 24., t.ink, true);
-        self.label("Four cars", CENTER, 272., 32., t.ink, true);
+        self.label("Four cars", CENTER, 158., 32., t.ink, true);
         self.label(
-            "Each car has its own pair of lanes.",
+            "The normal game, but on steroids.",
             CENTER,
-            328.,
+            201.,
+            18.,
+            t.ink,
+            false,
+        );
+        for side in 0..4 {
+            self.coupe(96. + side as f32 * 66., 263., 64., side, 0.);
+        }
+        self.label(
+            "Four tap zones. Two per thumb.",
+            CENTER,
+            333.,
             17.,
             t.ink,
             false,
         );
-        self.label(
-            "Tap its section to steer it.",
-            CENTER,
-            358.,
-            17.,
-            t.ink,
-            false,
-        );
-        self.label(
-            "Use two sections per thumb.",
-            CENTER,
-            388.,
-            17.,
-            t.ink,
-            false,
-        );
-        self.label(
-            SPEED_LABELS[app.prefs.level],
-            CENTER,
-            480.,
-            24.,
-            t.ink,
-            true,
-        );
+        self.speed_controls(&app.prefs, held);
         self.button(PLAY, "Start scored run", true);
         self.button(SECOND, "Practice four cars", false);
     }

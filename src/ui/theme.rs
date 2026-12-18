@@ -4,7 +4,7 @@ use macroquad::prelude::*;
 pub struct Theme {
     pub name: &'static str,
     pub background: Color,
-    pub cars: [Color; 2],
+    pub cars: [Color; 4],
     pub ink: Color,
     pub light: f32,
 }
@@ -23,10 +23,17 @@ impl Theme {
             5 => ("Ocean", 0x081D32, 0x40E0D0, 0xFFDB70),
             _ => ("Midnight", 0x10131C, 0xFF665E, 0x55C8FF),
         };
+        let (third, fourth) = match index {
+            1 => (0x23835B, 0x9450B6),
+            2 | 5 => (0xFF86AC, 0x8CAEFF),
+            3 => (0x888888, 0x676767),
+            4 => (0x6CD9AD, 0x7ACFFF),
+            _ => (0x85DE91, 0xE1A0FF),
+        };
         Self {
             name,
             background: Color::from_hex(bg),
-            cars: [Color::from_hex(left), Color::from_hex(right)],
+            cars: [left, right, third, fourth].map(Color::from_hex),
             ink: Color::from_hex(if index == 1 { 0x131E31 } else { 0xF7F9FF }),
             light: if index == 1 { 1. } else { 0. },
         }

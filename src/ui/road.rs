@@ -41,7 +41,7 @@ impl Ui {
                 item.shape,
                 pos,
                 2. * item.shape.half_size() * pulse,
-                self.theme.cars[item.side % 2],
+                self.theme.cars[item.side],
                 0.,
             );
         }
@@ -90,7 +90,7 @@ impl Ui {
             if y + half < top {
                 continue;
             }
-            self.object(item.shape, vec2(x, y), 2. * half, t.cars[item.side % 2], 0.);
+            self.object(item.shape, vec2(x, y), 2. * half, t.cars[item.side], 0.);
         }
         // SAFETY: restore the unclipped viewport before drawing controls.
         unsafe {
@@ -107,7 +107,7 @@ impl Ui {
                 center(run, side, fx),
                 top + CAR_Y - angle.abs() * 8.,
                 68.,
-                side % 2,
+                side,
                 angle,
             );
             if let Some((tick, lane)) = run.flashes[side] {
@@ -115,7 +115,7 @@ impl Ui {
                 if !reduced_motion && progress < 1. {
                     let c = Color {
                         a: 1. - progress,
-                        ..t.cars[side % 2]
+                        ..t.cars[side]
                     };
                     self.object(
                         Shape::Circle,
@@ -166,6 +166,10 @@ impl Ui {
             self.label(&self.speed_label, 62., 75., 19., t.ink, true);
         } else {
             self.label(SPEED_LABELS[run.start_level], 62., 75., 19., t.ink, true);
+        }
+        if run.practice {
+            self.label("Deaths", 266., 51., 14., t.tone(0.7), false);
+            self.label(&self.deaths, 266., 75., 19., t.ink, true);
         }
         for offset in [-5., 5.] {
             rounded(
