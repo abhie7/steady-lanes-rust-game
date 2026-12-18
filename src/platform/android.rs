@@ -104,3 +104,10 @@ pub fn theme_icon(index: usize) {
         }
     }
 }
+
+pub fn check_updates() {
+    unsafe {
+        let env = attach_jni_env();
+        miniquad::call_void_method!(env, ACTIVITY, "checkUpdates", "()V");
+    }
+}

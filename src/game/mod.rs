@@ -2,8 +2,8 @@ mod lesson;
 use crate::storage::Preferences;
 pub use lesson::Lesson;
 pub const STEP: f64 = 1.0 / 120.0;
-pub const SPEEDS: [f32; 8] = [0.5, 1., 2., 3., 4., 5., 6., 7.];
-pub const SPEED_LABELS: [&str; 8] = ["0.5×", "1×", "2×", "3×", "4×", "5×", "6×", "7×"];
+pub const SPEEDS: [f32; 9] = [0.5, 1., 1.5, 2., 3., 4., 5., 6., 7.];
+pub const SPEED_LABELS: [&str; 9] = ["0.5×", "1×", "1.5×", "2×", "3×", "4×", "5×", "6×", "7×"];
 pub const DEFAULT_SPEED: usize = 1;
 pub const LAST_SPEED: usize = SPEEDS.len() - 1;
 pub const CIRCLE_RADIUS: f32 = 16.;
@@ -99,7 +99,7 @@ pub struct Feedback {
 }
 
 pub struct Run {
-    pub cars: [Car; 2],
+    pub cars: Vec<Car>,
     pub items: Vec<Item>,
     pub score: u32,
     pub ticks: u64,
@@ -110,14 +110,18 @@ pub struct Run {
     pub failure_item: Option<Item>,
     pub practice_cue: Option<(u64, Mistake)>,
     pub step_distance: f32,
-    pub flashes: [Option<(u64, u8)>; 2],
+    pub flashes: [Option<(u64, u8)>; 4],
     pub rising: bool,
     seed: u64,
-    next_y: [f32; 2],
+    next_y: [f32; 4],
 }
 
 impl Run {
     pub fn new(prefs: &Preferences, practice: bool, seed: u64) -> Self {
+        Self::with_cars(prefs, practice, seed, false)
+    }
+
+    pub fn with_cars(prefs: &Preferences, practice: bool, seed: u64, four: bool) -> Self {
         let outer = Car {
             x: 1.,
             previous_x: 1.,
@@ -126,7 +130,11 @@ impl Run {
             ..Default::default()
         };
         let mut run = Self {
-            cars: [Car::default(), outer],
+            cars: if four {
+                vec![Car::default(), outer, Car::default(), outer]
+            } else {
+                vec![Car::default(), outer]
+            },
             items: Vec::with_capacity(10),
             score: 0,
             ticks: 0,
@@ -137,13 +145,13 @@ impl Run {
             failure_item: None,
             practice_cue: None,
             step_distance: 0.,
-            flashes: [None; 2],
+            flashes: [None; 4],
             rising: prefs.rising,
             seed: seed.max(1),
-            next_y: [-48., -48.],
+            next_y: [-48.; 4],
         };
         run.next_y[1] -= (run.random() % 85) as f32;
-        for side in 0..2 {
+        for side in 0..run.cars.len() {
             run.spawn(side);
         }
 
@@ -188,10 +196,19 @@ impl Run {
         let mut y = self.next_y[side];
         if let Some(last) = self.items.iter().rev().find(|i| i.side == side) {
             if target != (last.lane ^ u8::from(last.shape == Shape::Block)) {
-                let rate = BASE_SPEED * self.multiplier();
+                let current = BASE_SPEED * self.multiplier();
+                // Budget the turn at encounter speed, including acceleration before the car arrives.
+                let rate = if self.rising {
+                    (current * current
+                        + 2. * BASE_SPEED / SECONDS_PER_MULTIPLIER
+                            * (TRACK_HEIGHT - last.y).max(0.))
+                    .sqrt()
+                } else {
+                    current
+                };
                 // Two hit zones, a complete turn and a small allowance for rising speed.
                 let turn_margin = if shape == Shape::Block && last.shape == Shape::Block {
-                    0.065
+                    0.30
                 } else {
                     0.02
                 };
@@ -203,6 +220,12 @@ impl Run {
         if let Some(other) = self.items.iter().rev().find(|i| i.side != side) {
             if other.y <= y && y - other.y < 40. {
                 y = other.y;
+            }
+        }
+        if self.cars.len() == 4 {
+            // Give a thumb time to move to its neighboring tap zone.
+            if let Some(sibling) = self.items.iter().rev().find(|i| i.side == (side ^ 1)) {
+                y = y.min(sibling.y - 72. - BASE_SPEED * self.multiplier() * 0.18);
             }
         }
         self.items.push(Item {
@@ -227,7 +250,7 @@ impl Run {
             return Feedback::default();
         }
         let distance = BASE_SPEED * self.multiplier_at(self.ticks + 1) * STEP as f32;
-        for side in 0..2 {
+        for side in 0..self.cars.len() {
             while self.next_y[side] >= -SPAWN_AHEAD {
                 self.spawn(side);
             }
@@ -248,7 +271,8 @@ impl Run {
         self.items.retain_mut(|item| {
             item.y += self.step_distance;
             let dy = item.y - CAR_Y;
-            let dx = (self.cars[item.side].x - item.lane as f32).abs() * LANE_WIDTH;
+            let dx = (self.cars[item.side].x - item.lane as f32).abs() * LANE_WIDTH * 2.
+                / self.cars.len() as f32;
             // Test the swept vertical interval, including very long Rising runs.
             let swept_dy = if dy < 0. {
                 dy

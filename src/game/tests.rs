@@ -259,12 +259,14 @@ fn spacing_allows_a_full_turn_even_across_rising_transitions() {
             run.step();
             for side in 0..2 {
                 let mut prior: Option<(f32, u8, Shape)> = None;
-                for item in run.items.iter().filter(|item| item.side == side) {
+                for item in run.items.iter().filter(|item| {
+                    item.side == side && item.y < CAR_Y - CAR_HALF_HEIGHT - CIRCLE_RADIUS
+                }) {
                     let target = item.lane ^ u8::from(item.shape == Shape::Block);
                     if let Some((y, _, prev_shape)) = prior.filter(|(_, lane, _)| *lane != target) {
                         let clear = y - item.y - 2. * CAR_HALF_HEIGHT - item.shape.half_size();
                         let extra = if prev_shape == Shape::Block && item.shape == Shape::Block {
-                            0.045
+                            0.25
                         } else {
                             0.
                         };

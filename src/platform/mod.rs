@@ -7,7 +7,8 @@ use std::path::PathBuf;
 mod android;
 #[cfg(target_os = "android")]
 pub use android::{
-    frame_seconds, pulse, report_input_timing, save_path, start_clock, take_touch_time, theme_icon,
+    check_updates, frame_seconds, pulse, report_input_timing, save_path, start_clock,
+    take_touch_time, theme_icon,
 };
 
 #[cfg(not(target_os = "android"))]

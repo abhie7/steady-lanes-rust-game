@@ -12,6 +12,7 @@ pub struct Preferences {
     pub haptics: bool,
     pub reduced_motion: bool,
     pub toured: bool,
+    pub(crate) four_best: [u32; RECORD_COUNT],
     pub(crate) best: [u32; RECORD_COUNT],
 }
 
@@ -25,13 +26,14 @@ impl Default for Preferences {
             haptics: true,
             reduced_motion: false,
             toured: false,
+            four_best: [0; RECORD_COUNT],
             best: [0; RECORD_COUNT],
         }
     }
 }
 
 impl Preferences {
-    fn index(&self, level: usize) -> usize {
+    pub(crate) fn index(&self, level: usize) -> usize {
         level + SPEEDS.len() * self.rising as usize
     }
 
@@ -53,7 +55,7 @@ impl Preferences {
 
     fn encode(&self) -> String {
         let mut values = vec![
-            5,
+            6,
             self.level as u32,
             self.rising as u32,
             self.theme as u32,
@@ -63,6 +65,7 @@ impl Preferences {
         ];
         values.push(self.toured as u32);
         values.extend(self.best);
+        values.extend(self.four_best);
         values
             .iter()
             .map(u32::to_string)
@@ -80,34 +83,58 @@ impl Preferences {
             return None;
         }
         let mut best = [0; RECORD_COUNT];
-        let (level, toured) = if v[0] == 5
-            && v.len() == 8 + RECORD_COUNT
+        let mut four_best = best;
+        let (level, toured) = if v[0] == 6
+            && v.len() == 8 + 2 * RECORD_COUNT
             && v[1] < SPEEDS.len() as u32
             && v[7] <= 1
         {
-            best.copy_from_slice(&v[8..]);
+            best.copy_from_slice(&v[8..8 + RECORD_COUNT]);
+            four_best.copy_from_slice(&v[8 + RECORD_COUNT..]);
             (v[1] as usize, v[7] == 1)
         } else {
             let (choices, matching): (&[usize], &[(usize, usize)]) = match (v[0], v.len()) {
+                (5, 24) if v[7] <= 1 => (
+                    &[0, 1, 3, 4, 5, 6, 7, 8],
+                    &[
+                        (0, 0),
+                        (1, 1),
+                        (2, 3),
+                        (3, 4),
+                        (4, 5),
+                        (5, 6),
+                        (6, 7),
+                        (7, 8),
+                    ],
+                ),
                 (4, 28) if v[7] <= 1 => (
-                    &[0, 1, 1, 2, 2, 3, 3, 4, 4, 5],
-                    &[(0, 0), (1, 1), (3, 2), (5, 3), (7, 4), (9, 5)],
+                    &[0, 1, 2, 3, 3, 4, 4, 5, 5, 6],
+                    &[(0, 0), (1, 1), (2, 2), (3, 3), (5, 4), (7, 5), (9, 6)],
                 ),
-                (3, 23) => (&[0, 1, 1, 1, 2, 2, 2, 2], &[(0, 0), (1, 1), (5, 2)]),
+                (3, 23) => (&[0, 1, 1, 1, 2, 3, 3, 3], &[(0, 0), (1, 1), (5, 3)]),
                 (2, 23) => (
-                    &[0, 1, 1, 2, 3, 4, 5, 7],
-                    &[(0, 0), (1, 1), (3, 2), (4, 3), (5, 4), (6, 5), (7, 7)],
+                    &[0, 1, 2, 3, 4, 5, 6, 8],
+                    &[
+                        (0, 0),
+                        (1, 1),
+                        (2, 2),
+                        (3, 3),
+                        (4, 4),
+                        (5, 5),
+                        (6, 6),
+                        (7, 8),
+                    ],
                 ),
-                (1, 27) => (&[0, 0, 1, 1, 1, 1, 1, 1, 2, 2], &[(0, 0), (4, 1), (9, 2)]),
+                (1, 27) => (&[0, 0, 1, 1, 1, 1, 1, 1, 3, 3], &[(0, 0), (4, 1), (9, 3)]),
                 _ => return None,
             };
             for mode in 0..2 {
                 for &(old, new) in matching {
                     best[mode * SPEEDS.len() + new] =
-                        v[7 + usize::from(v[0] == 4) + mode * choices.len() + old];
+                        v[7 + usize::from(v[0] >= 4) + mode * choices.len() + old];
                 }
             }
-            (*choices.get(v[1] as usize)?, v[0] != 4 || v[7] == 1)
+            (*choices.get(v[1] as usize)?, v[0] < 4 || v[7] == 1)
         };
         Some(Self {
             level,
@@ -117,6 +144,7 @@ impl Preferences {
             sound: v[4] == 1,
             haptics: v[5] == 1,
             reduced_motion: v[6] == 1,
+            four_best,
             best,
         })
     }
@@ -133,7 +161,7 @@ impl Preferences {
             fs::create_dir_all(parent)?;
         }
         if let Ok(raw) = fs::read_to_string(path) {
-            if let Some(version @ ("1" | "2" | "3" | "4")) = raw.split_whitespace().next() {
+            if let Some(version @ ("1" | "2" | "3" | "4" | "5")) = raw.split_whitespace().next() {
                 let backup = path.with_extension(format!("v{version}.bak"));
                 if !backup.exists() {
                     fs::copy(path, backup)?;
@@ -170,8 +198,8 @@ mod tests {
         let raw = Preferences::default().encode();
         for s in [
             "bad".into(),
-            raw.replacen("5 1", "5 8", 1),
-            raw.replacen("5", "6", 1),
+            raw.replacen("6 1", "6 9", 1),
+            raw.replacen("6", "7", 1),
         ] {
             assert!(Preferences::decode(&s).is_none());
         }
@@ -188,7 +216,7 @@ mod tests {
         assert_eq!(p.best(), 24);
         assert_eq!(
             p.best,
-            [10, 14, 19, 0, 0, 0, 0, 0, 20, 24, 29, 0, 0, 0, 0, 0]
+            [10, 14, 0, 19, 0, 0, 0, 0, 0, 20, 24, 0, 29, 0, 0, 0, 0, 0]
         );
         p.save(&path).unwrap();
         assert_eq!(p, Preferences::read(&path));
@@ -204,11 +232,11 @@ mod tests {
         let raw = "2 6 1 4 0 1 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16";
         fs::write(&path, raw).unwrap();
         let p = Preferences::read(&path);
-        assert_eq!(p.level, 5);
+        assert_eq!(p.level, 6);
         assert_eq!(p.best(), 15);
         assert_eq!(
             p.best,
-            [1, 2, 4, 5, 6, 7, 0, 8, 9, 10, 12, 13, 14, 15, 0, 16]
+            [1, 2, 3, 4, 5, 6, 7, 0, 8, 9, 10, 11, 12, 13, 14, 15, 0, 16]
         );
         p.save(&path).unwrap();
         assert_eq!(Preferences::read(&path), p);
@@ -222,20 +250,35 @@ mod tests {
     fn migrates_last_release_in_both_modes() {
         let p =
             Preferences::decode("3 6 1 4 0 1 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16").unwrap();
-        assert_eq!(p.level, 2);
+        assert_eq!(p.level, 3);
         assert!(p.toured);
-        assert_eq!(p.best, [1, 2, 6, 0, 0, 0, 0, 0, 9, 10, 14, 0, 0, 0, 0, 0]);
+        assert_eq!(
+            p.best,
+            [1, 2, 0, 6, 0, 0, 0, 0, 0, 9, 10, 0, 14, 0, 0, 0, 0, 0]
+        );
+    }
+
+    #[test]
+    fn restores_v5_scores_by_multiplier() {
+        let prefs =
+            Preferences::decode("5 7 1 0 0 1 0 1 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16").unwrap();
+        assert_eq!(prefs.level, SPEEDS.len() - 1);
+        assert_eq!(prefs.best(), 16);
+        assert_eq!(
+            prefs.best,
+            [1, 2, 0, 3, 4, 5, 6, 7, 8, 9, 10, 0, 11, 12, 13, 14, 15, 16]
+        );
     }
 
     #[test]
     fn preserves_v4_scores_and_tour_progress() {
         let raw = "4 8 1 3 0 1 0 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20";
         let p = Preferences::decode(raw).unwrap();
-        assert_eq!(p.level, 4);
+        assert_eq!(p.level, 5);
         assert!(!p.toured);
         assert_eq!(
             p.best,
-            [1, 2, 4, 6, 8, 10, 0, 0, 11, 12, 14, 16, 18, 20, 0, 0]
+            [1, 2, 3, 4, 6, 8, 10, 0, 0, 11, 12, 13, 14, 16, 18, 20, 0, 0]
         );
     }
 }

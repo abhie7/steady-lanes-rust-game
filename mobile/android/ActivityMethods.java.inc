@@ -113,3 +113,58 @@ public String dataDirectory() {
             }
         }
     }
+
+    private boolean checkingUpdates;
+    public void checkUpdates() {
+        runOnUiThread(() -> {
+            if (checkingUpdates) return;
+            checkingUpdates = true;
+            android.widget.Toast.makeText(this, "Checking GitHub releases…", android.widget.Toast.LENGTH_SHORT).show();
+            new Thread(() -> {
+                java.net.HttpURLConnection connection = null;
+                String message;
+                String download = null;
+                try {
+                    String repo = "abhie7/steady-lanes-rust-game";
+                    connection = (java.net.HttpURLConnection) new java.net.URL(
+                        "https://api.github.com/repos/" + repo + "/releases/latest").openConnection();
+                    connection.setConnectTimeout(6000);
+                    connection.setReadTimeout(6000);
+                    connection.setRequestProperty("User-Agent", "Steady-Lanes-Android");
+                    org.json.JSONObject release;
+                    try (java.util.Scanner input = new java.util.Scanner(connection.getInputStream(), "UTF-8")) {
+                        release = new org.json.JSONObject(input.useDelimiter("\\A").next());
+                    }
+                    String tag = release.getString("tag_name");
+                    if (!tag.matches("v[0-9]+\\.[0-9]+\\.[0-9]+")) throw new IllegalArgumentException();
+                    String installed = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+                    String[] remote = tag.substring(1).split("\\.");
+                    String[] local = installed.split("\\.");
+                    int cmp = 0;
+                    for (int i = 0; i < 3 && cmp == 0; i++)
+                        cmp = Integer.compare(Integer.parseInt(remote[i]), Integer.parseInt(local[i]));
+                    message = "You’re up to date.";
+                    if (cmp > 0) {
+                        message = tag + " is available. Open its GitHub release to download the Android APK.";
+                        download = "https://github.com/" + repo + "/releases/tag/" + tag;
+                    }
+                } catch (Exception e) {
+                    message = "Couldn’t check for updates. Try again when GitHub is available.";
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+                final String result = message, url = download;
+                runOnUiThread(() -> {
+                    checkingUpdates = false;
+                    if (isFinishing() || isDestroyed()) return;
+                    android.app.AlertDialog.Builder dialog = new android.app.AlertDialog.Builder(this)
+                        .setTitle("Steady Lanes updates").setMessage(result).setNegativeButton("Close", null);
+                    if (url != null) dialog.setPositiveButton("Open release", (d,w) -> {
+                        try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))); }
+                        catch (android.content.ActivityNotFoundException e) { android.widget.Toast.makeText(this,"No browser available",android.widget.Toast.LENGTH_SHORT).show(); }
+                    });
+                    dialog.show();
+                });
+            }).start();
+        });
+    }

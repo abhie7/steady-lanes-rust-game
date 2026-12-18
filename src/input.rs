@@ -132,11 +132,22 @@ impl Input {
                 }
             }
             Screen::Run => {
-                if left {
-                    app.act(Steer(0));
-                }
-                if right {
-                    app.act(Steer(1));
+                if app.run.cars.len() == 4 {
+                    for (side, key) in [KeyCode::A, KeyCode::S, KeyCode::K, KeyCode::L]
+                        .into_iter()
+                        .enumerate()
+                    {
+                        if is_key_pressed(key) {
+                            app.act(Steer(side));
+                        }
+                    }
+                } else {
+                    if left {
+                        app.act(Steer(0));
+                    }
+                    if right {
+                        app.act(Steer(1));
+                    }
                 }
                 if escape || enter {
                     app.act(Pause);
@@ -156,6 +167,19 @@ impl Input {
                 if enter {
                     app.act(Start(app.run.practice));
                 } else if escape {
+                    app.act(Home);
+                }
+            }
+            Screen::Modes => {
+                if escape {
+                    app.act(Home);
+                }
+                if enter {
+                    app.act(StartFour(false));
+                }
+            }
+            Screen::History => {
+                if escape || enter {
                     app.act(Home);
                 }
             }

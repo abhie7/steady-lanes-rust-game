@@ -19,6 +19,10 @@ const STOP_STEP: f32 = 308. / LAST_SPEED as f32;
 const GUIDE_SKIP: Rect = Rect::new(291., 28., 77., 50.);
 const TOUR_ROW: Rect = Rect::new(24., 638., 342., 45.);
 
+const MODES: Rect = Rect::new(130., 31., 115., 46.);
+const HISTORY_ICON: Rect = Rect::new(256., 27., 54., 54.);
+const PREV: Rect = Rect::new(24., 638., 165., 45.);
+const NEXT: Rect = Rect::new(202., 638., 164., 45.);
 pub(super) fn buttons(screen: Screen) -> [Rect; 2] {
     if matches!(screen, Screen::Pause | Screen::Results) {
         [CONTINUE, EXIT]
@@ -66,6 +70,13 @@ pub fn hit(app: &App, point: Vec2) -> Option<Action> {
             }
         }
         Screen::Home => {
+            if inside(MODES) {
+                return Some(Modes);
+            }
+            if inside(HISTORY_ICON) {
+                return Some(History);
+            }
+
             if inside(PLAY) {
                 return Some(Start(false));
             }
@@ -80,7 +91,33 @@ pub fn hit(app: &App, point: Vec2) -> Option<Action> {
             }
             return on_slider(point).then(|| Speed(slider_level(point.x)));
         }
+        Screen::History => {
+            if inside(BACK) || inside(SECOND) {
+                return Some(Home);
+            }
+            if inside(PREV) && app.history_page > 0 {
+                return Some(HistoryPage(app.history_page - 1));
+            }
+            if inside(NEXT) && (app.history_page + 1) * 10 < app.history.len() {
+                return Some(HistoryPage(app.history_page + 1));
+            }
+        }
+        Screen::Modes => {
+            if inside(BACK) {
+                return Some(Home);
+            }
+            if inside(PLAY) {
+                return Some(StartFour(false));
+            }
+            if inside(SECOND) {
+                return Some(StartFour(true));
+            }
+        }
         Screen::Settings => {
+            #[cfg(target_os = "android")]
+            if inside(SECOND) {
+                return Some(Updates);
+            }
             if inside(TOUR_ROW) {
                 return Some(Tour);
             }
@@ -102,7 +139,10 @@ pub fn hit(app: &App, point: Vec2) -> Option<Action> {
             return Some(if inside(OPTIONS) {
                 Pause
             } else {
-                Steer((point.x >= CENTER) as usize)
+                Steer(
+                    (((point.x - 15.) / 360. * app.run.cars.len() as f32).floor() as usize)
+                        .min(app.run.cars.len() - 1),
+                )
             })
         }
         Screen::Countdown => return inside(OPTIONS).then_some(Pause),
@@ -136,6 +176,24 @@ impl Ui {
     pub(super) fn home(&self, prefs: &Preferences, held: Option<Action>) {
         let t = self.theme;
         self.mark();
+        self.glass.surface(MODES, t);
+        self.label(
+            "Game modes",
+            MODES.center().x,
+            MODES.center().y,
+            15.,
+            t.ink,
+            false,
+        );
+        let c = HISTORY_ICON.center();
+        let radius = 23. - self.motion.pressure(History) * 1.5;
+        self.glass.surface(
+            Rect::new(c.x - radius, c.y - radius, 2. * radius, 2. * radius),
+            t,
+        );
+        draw_circle_lines(c.x, c.y, 10., 2., t.ink);
+        draw_line(c.x, c.y - 6., c.x, c.y, 2., t.ink);
+        draw_line(c.x, c.y, c.x + 5., c.y + 3., 2., t.ink);
         let button = 46. - self.motion.pressure(Settings) * 3.;
         self.glass.surface(
             Rect::new(343. - button / 2., 54. - button / 2., button, button),
@@ -438,12 +496,104 @@ impl Ui {
         self.glass.surface(TOUR_ROW, t);
         self.label(
             "Replay tour",
-            CENTER,
+            TOUR_ROW.center().x,
             TOUR_ROW.center().y,
             16.,
             t.ink,
             false,
         );
+        #[cfg(target_os = "android")]
+        self.button(SECOND, "Check for updates", true);
+        #[cfg(not(target_os = "android"))]
+        self.button(SECOND, "Done", true);
+        self.label(
+            concat!("v", env!("CARGO_PKG_VERSION"), " · build 10"),
+            CENTER,
+            770.,
+            14.,
+            t.tone(0.8),
+            false,
+        );
+    }
+
+    pub(super) fn modes(&self, app: &App) {
+        let t = self.theme;
+        self.button(BACK, "‹", false);
+        self.label("Game modes", CENTER, 54., 24., t.ink, true);
+        self.label("Four cars", CENTER, 272., 32., t.ink, true);
+        self.label(
+            "Each car has its own pair of lanes.",
+            CENTER,
+            328.,
+            17.,
+            t.ink,
+            false,
+        );
+        self.label(
+            "Tap its section to steer it.",
+            CENTER,
+            358.,
+            17.,
+            t.ink,
+            false,
+        );
+        self.label(
+            "Use two sections per thumb.",
+            CENTER,
+            388.,
+            17.,
+            t.ink,
+            false,
+        );
+        self.label(
+            SPEED_LABELS[app.prefs.level],
+            CENTER,
+            480.,
+            24.,
+            t.ink,
+            true,
+        );
+        self.button(PLAY, "Start scored run", true);
+        self.button(SECOND, "Practice four cars", false);
+    }
+
+    pub(super) fn history(&self, app: &App) {
+        let t = self.theme;
+        self.button(BACK, "‹", false);
+        self.label("Run history", CENTER, 54., 24., t.ink, true);
+        if app.history.is_empty() {
+            self.label(
+                "Your runs will appear here",
+                CENTER,
+                330.,
+                18.,
+                t.ink,
+                false,
+            );
+        }
+        for (i, row) in app
+            .history
+            .iter()
+            .skip(app.history_page * 10)
+            .take(10)
+            .enumerate()
+        {
+            let y = 120. + i as f32 * 48.;
+            self.left_label(
+                &format!("#{}", app.history.len() - app.history_page * 10 - i),
+                30.,
+                y,
+                15.,
+                t.tone(0.7),
+            );
+            self.left_label(row, 102., y, 17., t.ink);
+        }
+        if app.history_page > 0 {
+            self.button(PREV, "Newer", false);
+        }
+        if (app.history_page + 1) * 10 < app.history.len() {
+            self.button(NEXT, "Older", false);
+        }
         self.button(SECOND, "Done", true);
     }
 

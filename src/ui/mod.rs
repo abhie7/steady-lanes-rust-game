@@ -126,11 +126,14 @@ impl Ui {
             self.score.clear();
             let _ = write!(&mut self.score, "{}", self.score_value);
         }
-        let best = if let Some(crate::app::Action::Speed(level)) = held {
-            app.prefs.best_at(level)
-        } else {
-            app.prefs.best()
-        };
+        let best =
+            if matches!(app.screen, Screen::Results | Screen::Pause) && app.run.cars.len() == 4 {
+                app.prefs.four_best[app.prefs.index(app.run.start_level)]
+            } else if let Some(crate::app::Action::Speed(level)) = held {
+                app.prefs.best_at(level)
+            } else {
+                app.prefs.best()
+            };
         if self.best_value != best {
             self.best_value = best;
             self.best_label = self.best_value.to_string();
@@ -158,6 +161,8 @@ impl Ui {
         }
         match app.screen {
             Screen::Home => self.home(&app.prefs, held),
+            Screen::History => self.history(app),
+            Screen::Modes => self.modes(app),
             Screen::Settings => self.settings(&app.prefs),
             Screen::Run => self.road(&app.run, alpha, app.prefs.reduced_motion),
             Screen::Pause | Screen::Countdown => {

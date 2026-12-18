@@ -71,7 +71,7 @@ impl Lesson {
         if event.mistake.is_some() {
             // A two-circle attempt only counts if both are collected together.
             run.score = if self == Self::Collect { 0 } else { 1 };
-            run.flashes = [None; 2];
+            run.flashes.fill(None);
             self.place(run);
             return (self, event);
         }
@@ -90,7 +90,7 @@ impl Lesson {
         };
         next.place(run);
         if next == Self::Complete {
-            run.flashes = [None; 2];
+            run.flashes.fill(None);
         }
         run.practice_cue = None;
         (next, event)

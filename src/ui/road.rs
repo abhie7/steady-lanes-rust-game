@@ -2,8 +2,8 @@ use super::*;
 use crate::game::{
     Mistake, Run, Shape, CAR_Y, CIRCLE_RADIUS, LANE_WIDTH, SPEED_LABELS, TRACK_HEIGHT,
 };
-fn center(side: usize, lane: f32) -> f32 {
-    60. + (side as f32 * 2. + lane) * LANE_WIDTH
+fn center(run: &Run, side: usize, lane: f32) -> f32 {
+    15. + (side as f32 * 2. + lane + 0.5) * LANE_WIDTH * 2. / run.cars.len() as f32
 }
 
 impl Ui {
@@ -27,7 +27,7 @@ impl Ui {
                 1. + 0.16 * (time * 4.).sin()
             };
             let pos = vec2(
-                center(item.side, item.lane as f32),
+                center(run, item.side, item.lane as f32),
                 105. + item.y.min(TRACK_HEIGHT - 22.),
             );
             draw_circle_lines(
@@ -41,7 +41,7 @@ impl Ui {
                 item.shape,
                 pos,
                 2. * item.shape.half_size() * pulse,
-                self.theme.cars[item.side],
+                self.theme.cars[item.side % 2],
                 0.,
             );
         }
@@ -67,7 +67,11 @@ impl Ui {
         } else {
             (run.road_offset - (1. - alpha) * run.step_distance).rem_euclid(90.)
         };
-        for x in [105., 285.] {
+        for side in 0..run.cars.len() {
+            let x = center(run, side, 0.5);
+            if side > 0 {
+                draw_rectangle(center(run, side, -0.5) - 1., top, 2., height, t.tone(0.22));
+            }
             for i in -1..=7 {
                 draw_rectangle(
                     x - 0.8,
@@ -78,15 +82,15 @@ impl Ui {
                 );
             }
         }
-        draw_rectangle(CENTER - 1., top, 2., height, t.tone(0.22));
+
         for item in &run.items {
-            let x = center(item.side, item.lane as f32);
+            let x = center(run, item.side, item.lane as f32);
             let y = top + item.y - (1. - alpha) * run.step_distance;
             let half = item.shape.half_size();
             if y + half < top {
                 continue;
             }
-            self.object(item.shape, vec2(x, y), 2. * half, t.cars[item.side], 0.);
+            self.object(item.shape, vec2(x, y), 2. * half, t.cars[item.side % 2], 0.);
         }
         // SAFETY: restore the unclipped viewport before drawing controls.
         unsafe {
@@ -100,10 +104,10 @@ impl Ui {
                 car.previous_lean + (car.lean - car.previous_lean) * alpha
             };
             self.coupe(
-                center(side, fx),
+                center(run, side, fx),
                 top + CAR_Y - angle.abs() * 8.,
                 68.,
-                side,
+                side % 2,
                 angle,
             );
             if let Some((tick, lane)) = run.flashes[side] {
@@ -111,12 +115,12 @@ impl Ui {
                 if !reduced_motion && progress < 1. {
                     let c = Color {
                         a: 1. - progress,
-                        ..t.cars[side]
+                        ..t.cars[side % 2]
                     };
                     self.object(
                         Shape::Circle,
                         vec2(
-                            center(side, lane as f32),
+                            center(run, side, lane as f32),
                             top + CAR_Y - 43. - progress * 10.,
                         ),
                         2. * CIRCLE_RADIUS * (1. - progress),
@@ -188,7 +192,11 @@ impl Ui {
             self.label(text, CENTER, 749., 15., Color { a: fade, ..t.ink }, true);
         } else if run.ticks < 360 && run.ended.is_none() {
             self.label(
-                "Tap each side to switch lanes",
+                if run.cars.len() == 4 {
+                    "Tap one of the four road sections"
+                } else {
+                    "Tap each side to switch lanes"
+                },
                 CENTER,
                 749.,
                 15.,

@@ -9,6 +9,8 @@ use std::path::PathBuf;
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum Action {
     Start(bool),
+    StartFour(bool),
+    Modes,
     Tour,
 
     FinishTour,
@@ -16,6 +18,10 @@ pub(crate) enum Action {
     Resume,
     Home,
     Settings,
+    History,
+    HistoryPage(usize),
+    #[cfg(target_os = "android")]
+    Updates,
     Speed(usize),
     Rising(bool),
     Theme(usize),
@@ -29,11 +35,13 @@ pub(crate) enum Action {
 pub(crate) enum Screen {
     Home,
     Settings,
+    History,
     Run,
     Pause,
     Results,
     Countdown,
     Guide(Lesson),
+    Modes,
 }
 pub(crate) struct App {
     pub(crate) prefs: Preferences,
@@ -41,6 +49,8 @@ pub(crate) struct App {
     pub(crate) screen: Screen,
     pub(crate) screen_time: f64,
     path: PathBuf,
+    pub(crate) history: Vec<String>,
+    pub(crate) history_page: usize,
     pub(crate) save_error: bool,
     seed: u64,
     replaying_tour: bool,
@@ -66,9 +76,45 @@ impl App {
             prefs,
             screen_time: 0.,
             path,
+            history: Vec::new(),
+            history_page: 0,
             save_error: false,
             seed,
         }
+    }
+
+    fn record_run(&mut self, outcome: &str) {
+        use std::io::Write;
+        let path = self.path.with_extension("runs");
+        let result = (|| -> std::io::Result<()> {
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            let mut file = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)?;
+            writeln!(
+                file,
+                "{}{}   {}   {}   ·   {}",
+                if self.run.cars.len() == 4 {
+                    "4C · "
+                } else {
+                    ""
+                },
+                game::SPEED_LABELS[self.run.start_level],
+                if self.run.practice {
+                    "Practice"
+                } else if self.prefs.rising {
+                    "Rising"
+                } else {
+                    "Fixed"
+                },
+                self.run.score,
+                outcome
+            )
+        })();
+        self.save_error |= result.is_err();
     }
 
     fn save(&mut self) {
@@ -97,19 +143,43 @@ impl App {
                 settings_changed = !self.prefs.toured;
                 self.prefs.toured = true;
             }
-            Start(practice) => {
+            Modes => self.screen = Screen::Modes,
+            Start(practice) | StartFour(practice) => {
+                let four = matches!(action, StartFour(_))
+                    || self.screen == Screen::Results && self.run.cars.len() == 4;
                 if matches!(self.screen, Screen::Guide(_)) && !self.prefs.toured {
                     self.prefs.toured = true;
                     settings_changed = true;
                 }
                 self.seed = self.seed.wrapping_add(0x9e3779b97f4a7c15);
-                self.run = Run::new(&self.prefs, practice, self.seed);
+                self.run = Run::with_cars(&self.prefs, practice, self.seed, four);
                 self.screen = Screen::Run;
             }
             Steer(side) => self.run.tap(side),
             Pause => self.screen = Screen::Pause,
             Resume => self.screen = Screen::Countdown,
-            Home => self.screen = Screen::Home,
+            Home => {
+                if self.screen == Screen::Pause {
+                    self.record_run("Quit");
+                }
+                self.screen = Screen::Home;
+            }
+            History => {
+                self.history = match std::fs::read_to_string(self.path.with_extension("runs")) {
+                    Ok(text) => text.lines().rev().map(str::to_owned).collect(),
+                    Err(e) => {
+                        self.save_error |= e.kind() != std::io::ErrorKind::NotFound;
+                        Vec::new()
+                    }
+                };
+                self.history_page = 0;
+                self.screen = Screen::History;
+            }
+            HistoryPage(page) => {
+                self.history_page = page.min(self.history.len().saturating_sub(1) / 10)
+            }
+            #[cfg(target_os = "android")]
+            Updates => platform::check_updates(),
             Settings => self.screen = Screen::Settings,
             Speed(level) if level == self.prefs.level => return,
             Rising(on) if on == self.prefs.rising => return,
@@ -193,9 +263,24 @@ impl App {
             if self.run.ended.is_some() {
                 self.screen = Screen::Results;
                 self.screen_time = 0.;
-                if self.prefs.record(self.run.score, self.run.practice) {
+                let record = if self.run.cars.len() == 4 {
+                    let index = self.prefs.index(self.run.start_level);
+                    let best = &mut self.prefs.four_best[index];
+                    let improved = !self.run.practice && self.run.score > *best;
+                    if improved {
+                        *best = self.run.score;
+                    }
+                    improved
+                } else {
+                    self.prefs.record(self.run.score, self.run.practice)
+                };
+                if record {
                     self.save();
                 }
+                self.record_run(match self.run.ended {
+                    Some(game::Mistake::Crash) => "Crash",
+                    _ => "Miss",
+                });
                 *lag = 0.;
                 break;
             }
@@ -214,6 +299,40 @@ mod tests {
         let path =
             std::env::temp_dir().join(format!("steady-lanes-{}-{name}.txt", std::process::id()));
         App::new(path, 42)
+    }
+
+    #[test]
+    fn four_zones_steer_independently_and_keep_their_own_record() {
+        let mut app = test_app("four");
+        app.act(Action::StartFour(false));
+        for (side, x) in [60., 150., 240., 330.].into_iter().enumerate() {
+            let action = crate::ui::hit(&app, macroquad::prelude::vec2(x, 450.)).unwrap();
+            assert!(action == Action::Steer(side));
+        }
+        app.act(Action::Steer(2));
+        app.advance(STEP, &mut 0.);
+        assert!(app.run.cars[2].x > 0.);
+        assert_eq!(app.run.cars[0].x, 0.);
+        app.run.score = 8;
+        app.run.items.push(Item {
+            side: 0,
+            lane: 0,
+            shape: Shape::Block,
+            y: CAR_Y,
+        });
+        app.advance(STEP, &mut 0.);
+        let saved = Preferences::read(&app.path);
+        assert_eq!(saved.four_best[saved.index(saved.level)], 8);
+        assert_eq!(saved.best(), 0);
+        let mut reopened = App::new(app.path.clone(), 42);
+        reopened.act(Action::History);
+        assert!(reopened.history[0].starts_with("4C"));
+        assert!(reopened.history[0].contains("8   ·   Crash"));
+        app.screen_time = 1.;
+        app.act(Action::Start(false));
+        assert_eq!(app.run.cars.len(), 4);
+        fs::remove_file(app.path.with_extension("runs")).unwrap();
+        fs::remove_file(app.path).unwrap();
     }
 
     #[test]
@@ -269,6 +388,11 @@ mod tests {
         let saved = Preferences::read(&app.path);
         assert_eq!(saved, app.prefs);
         assert_eq!(saved.best(), 5);
+        let mut reopened = App::new(app.path.clone(), 42);
+        reopened.act(Action::History);
+        assert_eq!(reopened.history.len(), 1);
+        assert!(reopened.history[0].contains("5   ·   Crash"));
+        fs::remove_file(app.path.with_extension("runs")).unwrap();
         fs::remove_file(app.path).unwrap();
     }
 
