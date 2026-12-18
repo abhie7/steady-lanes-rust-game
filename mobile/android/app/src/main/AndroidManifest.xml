@@ -1,0 +1,46 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:glEsVersion="0x00020000" android:required="true" />
+    <application android:label="Steady Lanes" android:icon="@mipmap/steady_lanes"
+        android:appCategory="game" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name=".MainActivity" android:exported="true"
+            android:screenOrientation="portrait"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode">
+        </activity>
+        <activity-alias android:name=".Launcher0" android:targetActivity=".MainActivity" android:exported="true" android:enabled="true" android:icon="@mipmap/steady_lanes">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Launcher1" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_paper">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Launcher2" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_mint">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Launcher3" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_monochrome">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Launcher4" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_sunset">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Launcher5" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_ocean">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+    </application>
+</manifest>

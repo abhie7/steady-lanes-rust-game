@@ -1,0 +1,194 @@
+// !$*UTF8*$!
+{
+	"archiveVersion" = "1";
+	"classes" = {
+	};
+	"objectVersion" = "56";
+	"objects" = {
+		"E31BF4652761F4AEE4882CA3" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.c.objc";
+			"path" = "main.m";
+			"sourceTree" = "<group>";
+		};
+		"52243F62458BC320583CACD0" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "folder.assetcatalog";
+			"path" = "SteadyIcons.xcassets";
+			"sourceTree" = "<group>";
+		};
+		"1A896BBB7CF6D76BA5782575" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "archive.ar";
+			"path" = "libsteady_lanes.a";
+			"sourceTree" = "<group>";
+		};
+		"39B094970D276CB11C8BF4CD" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text";
+			"path" = "ThirdPartyNotices.txt";
+			"sourceTree" = "<group>";
+		};
+		"89FE03BCA85A51108E5E4134" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text";
+			"path" = "OFL.txt";
+			"sourceTree" = "<group>";
+		};
+		"A8792157CB4F27FB949C035F" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.application";
+			"path" = "Steady Lanes.app";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"0A3E27B8CA818264D75C8D81" = {
+			"isa" = "PBXGroup";
+			"name" = "Products";
+			"children" = ("A8792157CB4F27FB949C035F");
+			"sourceTree" = "<group>";
+		};
+		"AD936FCBED631FA67E05C3EA" = {
+			"isa" = "PBXGroup";
+			"children" = ("E31BF4652761F4AEE4882CA3", "52243F62458BC320583CACD0", "1A896BBB7CF6D76BA5782575", "39B094970D276CB11C8BF4CD", "89FE03BCA85A51108E5E4134", "0A3E27B8CA818264D75C8D81");
+			"sourceTree" = "<group>";
+		};
+		"0F675D38FCFEE9A087FCC71B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "E31BF4652761F4AEE4882CA3";
+		};
+		"CAF85B0888D78F1F83771A07" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ("0F675D38FCFEE9A087FCC71B");
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"C15A19D4E646D274736E3FE4" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "1A896BBB7CF6D76BA5782575";
+		};
+		"CAFD6B725820BD8EFB592E21" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ("C15A19D4E646D274736E3FE4");
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"36F8C8FBF6892D68394B8D31" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "52243F62458BC320583CACD0";
+		};
+		"5045482505ACFC00399A7CA1" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "39B094970D276CB11C8BF4CD";
+		};
+		"D35351DB0ED9D19A8AA792E2" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "89FE03BCA85A51108E5E4134";
+		};
+		"E89B30AA1DC30A6AD8C34610" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ("36F8C8FBF6892D68394B8D31", "5045482505ACFC00399A7CA1", "D35351DB0ED9D19A8AA792E2");
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"73EBF6644258C120893E685D" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "15.0";
+				"CLANG_ENABLE_OBJC_ARC" = "YES";
+				"SUPPORTED_PLATFORMS" = "iphoneos";
+				"ARCHS" = "arm64";
+			};
+		};
+		"0B0C687DF8B6B8DC790B519C" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "15.0";
+				"CLANG_ENABLE_OBJC_ARC" = "YES";
+				"SUPPORTED_PLATFORMS" = "iphoneos";
+				"ARCHS" = "arm64";
+			};
+		};
+		"76F8DEC3DFE0BDB465198890" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("73EBF6644258C120893E685D", "0B0C687DF8B6B8DC790B519C");
+			"defaultConfigurationName" = "Release";
+			"defaultConfigurationIsVisible" = "0";
+		};
+		"6C7EFF6369083C8E1F2B1994" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "15.0";
+				"CLANG_ENABLE_OBJC_ARC" = "YES";
+				"SUPPORTED_PLATFORMS" = "iphoneos";
+				"ARCHS" = "arm64";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.steadylanes.game";
+				"PRODUCT_NAME" = "Steady Lanes";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"OTHER_LDFLAGS" = ("$(inherited)", "-lobjc", "-liconv", "-framework", "CoreAudio", "-framework", "AudioToolbox", "-framework", "Foundation", "-framework", "ImageIO", "-framework", "GLKit", "-framework", "UIKit", "-framework", "Vision", "-framework", "CoreGraphics", "-framework", "Metal", "-framework", "MetalKit", "-framework", "OpenGLES");
+				"INFOPLIST_FILE" = "Info.plist";
+				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
+				"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES" = "paper mint monochrome sunset ocean";
+				"CURRENT_PROJECT_VERSION" = "8";
+				"MARKETING_VERSION" = "0.5.2";
+			};
+		};
+		"DD75E2CB1C510A828AC72D96" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "15.0";
+				"CLANG_ENABLE_OBJC_ARC" = "YES";
+				"SUPPORTED_PLATFORMS" = "iphoneos";
+				"ARCHS" = "arm64";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.steadylanes.game";
+				"PRODUCT_NAME" = "Steady Lanes";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"OTHER_LDFLAGS" = ("$(inherited)", "-lobjc", "-liconv", "-framework", "CoreAudio", "-framework", "AudioToolbox", "-framework", "Foundation", "-framework", "ImageIO", "-framework", "GLKit", "-framework", "UIKit", "-framework", "Vision", "-framework", "CoreGraphics", "-framework", "Metal", "-framework", "MetalKit", "-framework", "OpenGLES");
+				"INFOPLIST_FILE" = "Info.plist";
+				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
+				"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES" = "paper mint monochrome sunset ocean";
+				"CURRENT_PROJECT_VERSION" = "8";
+				"MARKETING_VERSION" = "0.5.2";
+			};
+		};
+		"1B672BF3DA427763BF644BE3" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("6C7EFF6369083C8E1F2B1994", "DD75E2CB1C510A828AC72D96");
+			"defaultConfigurationName" = "Release";
+			"defaultConfigurationIsVisible" = "0";
+		};
+		"A172CEDCAE47474B615C54D5" = {
+			"isa" = "PBXNativeTarget";
+			"name" = "SteadyLanes";
+			"productName" = "Steady Lanes";
+			"productReference" = "A8792157CB4F27FB949C035F";
+			"productType" = "com.apple.product-type.application";
+			"buildConfigurationList" = "1B672BF3DA427763BF644BE3";
+			"buildPhases" = ("CAF85B0888D78F1F83771A07", "CAFD6B725820BD8EFB592E21", "E89B30AA1DC30A6AD8C34610");
+			"buildRules" = ();
+			"dependencies" = ();
+		};
+		"244210E48437B6556980A702" = {
+			"isa" = "PBXProject";
+			"buildConfigurationList" = "76F8DEC3DFE0BDB465198890";
+			"compatibilityVersion" = "Xcode 14.0";
+			"developmentRegion" = "en";
+			"knownRegions" = ("en", "Base");
+			"mainGroup" = "AD936FCBED631FA67E05C3EA";
+			"productRefGroup" = "0A3E27B8CA818264D75C8D81";
+			"projectDirPath" = "";
+			"projectRoot" = "";
+			"targets" = ("A172CEDCAE47474B615C54D5");
+		};
+	};
+	"rootObject" = "244210E48437B6556980A702";
+}

@@ -1,0 +1,11 @@
+/target/
+/.tools/
+/dist/
+.DS_Store
+**/xcuserdata/
+**/.gradle/
+**/build/
+*.keystore
+*.jks
+*.mobileprovision
+local.properties

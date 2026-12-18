@@ -1,0 +1,18 @@
+[package]
+name = "steady-lanes"
+version = "0.5.2"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[dependencies]
+macroquad = { version = "0.4", default-features = false, features = ["audio"] }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"
+panic = "abort"

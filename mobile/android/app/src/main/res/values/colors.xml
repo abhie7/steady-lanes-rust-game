@@ -1,0 +1,8 @@
+<resources>
+    <color name="launcher_background">#10131C</color>
+    <color name="bg_paper">#F4F6FA</color>
+    <color name="bg_mint">#102521</color>
+    <color name="bg_monochrome">#111111</color>
+    <color name="bg_sunset">#251828</color>
+    <color name="bg_ocean">#081D32</color>
+</resources>
