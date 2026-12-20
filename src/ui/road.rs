@@ -167,37 +167,15 @@ impl Ui {
         } else {
             self.label(SPEED_LABELS[run.start_level], 62., 75., 19., t.ink, true);
         }
-        let record_age = run
-            .record_tick
-            .map(|tick| run.ticks.saturating_sub(tick))
-            .unwrap_or(u64::MAX);
-        let highlight = record_age < 120;
-        let color = if highlight { t.cars[1] } else { t.tone(0.7) };
-        self.label(
-            if highlight { "New best" } else { "Best" },
-            CENTER,
-            89.,
-            13.,
-            color,
-            false,
-        );
-        let best = if !run.practice && run.score > run.previous_best {
-            &self.score
-        } else {
-            &self.best_label
-        };
-        self.label(
-            best,
-            CENTER + 48.,
-            89.,
-            if highlight && !reduced_motion {
-                15. + 2. * (1. - record_age as f32 / 120.)
-            } else {
-                15.
-            },
-            color,
-            true,
-        );
+        self.label("Best", 126., 51., 14., t.tone(0.7), false);
+        self.label(&self.best_label, 126., 75., 19., t.ink, true);
+        if run.ended.is_none()
+            && run
+                .record_tick
+                .is_some_and(|tick| run.ticks.saturating_sub(tick) < 120)
+        {
+            self.label("New best", CENTER, 91., 14., t.cars[1], false);
+        }
         if run.practice {
             self.label("Deaths", 266., 51., 14., t.tone(0.7), false);
             self.label(&self.deaths, 266., 75., 19., t.ink, true);

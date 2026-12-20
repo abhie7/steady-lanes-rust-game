@@ -48,12 +48,12 @@ cargo check --locked --lib --target aarch64-apple-ios
 
 To regenerate the local UI previews without changing your saved preferences on macOS, run `STEADY_PREVIEW=1 cargo run --locked`. The preview switch is only present in debug builds.
 
-The Android script produces both an installable debug APK and an **unsigned** release bundle for ARM64. After enabling USB debugging on your phone, connect it to this Mac, accept the device prompt and run
+The Android script produces both an installable release APK and an **unsigned** release bundle for ARM64. After enabling USB debugging on your phone, connect it to this Mac, accept the device prompt and run
 
 ```sh
 source scripts/env.sh
 adb devices -l
-adb install -r dist/SteadyLanes-debug.apk
+adb install -r dist/SteadyLanes.apk
 adb shell am start -n app.steadylanes.game/.MainActivity
 ```
 

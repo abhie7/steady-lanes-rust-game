@@ -441,7 +441,7 @@ impl Ui {
         if app.screen == Screen::About {
             self.left_label("Steady Lanes", 28., 216., 32., t.ink);
             self.left_label(
-                concat!("Version ", env!("CARGO_PKG_VERSION"), " · Build 13"),
+                concat!("Version ", env!("CARGO_PKG_VERSION"), " · Build 14"),
                 28.,
                 255.,
                 16.,
@@ -807,20 +807,13 @@ impl Ui {
         let record = app.run.record_tick.is_some();
         if record && !self.reduced_motion && app.screen_time < 1.5 {
             let time = app.screen_time as f32;
-            for i in 0..28 {
+            for i in 0..14 {
                 let direction = if i % 2 == 0 { 1. } else { -1. };
                 let x = CENTER + direction * (130. - time * (20. + (i * 17 % 100) as f32));
                 let y = 257. - time * (110. + (i * 31 % 155) as f32) + 145. * time * time;
                 let mut color = t.cars[i % 4];
                 color.a = (1.5 - time).min(1.);
-                draw_line(
-                    x,
-                    y,
-                    x + 4. * (time * 5. + i as f32).cos(),
-                    y + 5.,
-                    3.,
-                    color,
-                );
+                draw_rectangle(x, y, 3., 5., color);
             }
         }
         self.label(
@@ -846,8 +839,18 @@ impl Ui {
             t.tone(0.82),
             false,
         );
-        self.label(&self.score, CENTER, 343., 52., t.ink, true);
-        self.label("Circles collected", CENTER, 392., 15., t.ink, false);
+        if record {
+            for (x, value, label) in [
+                (120., &self.best_label, "Previous best"),
+                (270., &self.score, "New best"),
+            ] {
+                self.label(value, x, 343., 38., t.ink, true);
+                self.label(label, x, 387., 15., t.tone(0.82), false);
+            }
+        } else {
+            self.label(&self.score, CENTER, 343., 52., t.ink, true);
+            self.label("Circles collected", CENTER, 392., 15., t.ink, false);
+        }
         self.button(EXIT, "Home", false);
         self.button(CONTINUE, "Retry", true);
     }

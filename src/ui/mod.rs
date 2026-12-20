@@ -85,6 +85,12 @@ impl Ui {
             }
             // Warm both font atlases before queuing the first settings frame.
             for (face, size, text) in [
+                (&self.font, 14., "New bestBest"),
+                (&self.font, 15., "Previous bestNew bestCircles collected"),
+                (&self.bold, 32., "New personal best!Run over"),
+                (&self.bold, 38., "0123456789"),
+                (&self.bold, 52., "0123456789"),
+                (&self.font, 17., "Missed a circleHit a square"),
                 (&self.bold, 24., "Settings"),
                 (&self.bold, 18., "ThemePreferences"),
                 (&self.bold, 17., "Done"),
@@ -141,10 +147,11 @@ impl Ui {
                 app.prefs.level
             };
             app.prefs.four_best[app.prefs.index(level)]
-        } else if matches!(app.screen, Screen::Run | Screen::Results | Screen::Pause)
-            && app.run.cars.len() == 4
-        {
-            app.prefs.four_best[app.prefs.index(app.run.start_level)]
+        } else if matches!(
+            app.screen,
+            Screen::Run | Screen::Countdown | Screen::Results | Screen::Pause
+        ) {
+            app.run.previous_best
         } else if let Some(crate::app::Action::Speed(level)) = held {
             app.prefs.best_at(level)
         } else {

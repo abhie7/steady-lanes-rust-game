@@ -313,3 +313,17 @@ fn failure_preserves_the_object_and_turns_settle() {
     }
     assert_eq!(run.cars[0].lean, 0.);
 }
+
+#[test]
+fn previous_best_stays_fixed_and_notification_triggers_once() {
+    let mut prefs = Preferences::default();
+    prefs.record(1, false);
+    let mut run = Run::new(&prefs, false, 7);
+    for score in 1..=3 {
+        run.items.push(item_at_car(0, 0, Shape::Circle));
+        run.step();
+        assert_eq!(run.score, score);
+        assert_eq!(run.previous_best, 1);
+        assert_eq!(run.record_tick, if score > 1 { Some(2) } else { None });
+    }
+}

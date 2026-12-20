@@ -160,7 +160,7 @@ public String dataDirectory() {
                         cmp = Integer.compare(Integer.parseInt(remote[i]), Integer.parseInt(local[i]));
                     message = "You’re up to date.";
                     if (cmp > 0) {
-                        String expected="https://github.com/" + repo + "/releases/download/" + tag + "/SteadyLanes-debug.apk";
+                        String expected="https://github.com/" + repo + "/releases/download/" + tag + "/SteadyLanes.apk";
                         org.json.JSONArray assets=release.getJSONArray("assets");
                         for (int i=0;i<assets.length();i++) {
                             if (expected.equals(assets.getJSONObject(i).optString("browser_download_url"))) download=expected;

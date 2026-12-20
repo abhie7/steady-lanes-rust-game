@@ -7,10 +7,13 @@ export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ndk/aarch64-linux-android26-c
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
 cargo build --locked --release --lib --target aarch64-linux-android
 python3 mobile/android/prepare.py
-gradle --no-daemon -p mobile/android :app:assembleDebug :app:bundleRelease
+gradle --no-daemon -p mobile/android :app:assembleRelease :app:bundleRelease
 mkdir -p dist
-cp mobile/android/app/build/outputs/apk/debug/app-debug.apk dist/SteadyLanes-debug.apk
+# Preserve update compatibility with existing GitHub installs.
+signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+"$signer" sign --ks "${ANDROID_USER_HOME:-$HOME/.android}/debug.keystore" --ks-pass pass:android \
+    --out dist/SteadyLanes.apk mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
 cp mobile/android/app/build/outputs/bundle/release/app-release.aab dist/SteadyLanes-unsigned.aab
-"$ANDROID_HOME/build-tools/36.0.0/apksigner" verify dist/SteadyLanes-debug.apk
-"$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 dist/SteadyLanes-debug.apk
+"$ANDROID_HOME/build-tools/36.0.0/apksigner" verify dist/SteadyLanes.apk
+"$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 dist/SteadyLanes.apk
 ls -lh dist/SteadyLanes-*
