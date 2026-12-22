@@ -441,7 +441,7 @@ impl Ui {
         if app.screen == Screen::About {
             self.left_label("Steady Lanes", 28., 216., 32., t.ink);
             self.left_label(
-                concat!("Version ", env!("CARGO_PKG_VERSION"), " · Build 14"),
+                concat!("Version ", env!("CARGO_PKG_VERSION"), " · Build 15"),
                 28.,
                 255.,
                 16.,

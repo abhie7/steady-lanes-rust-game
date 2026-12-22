@@ -1,6 +1,6 @@
 [package]
 name = "steady-lanes"
-version = "0.6.5"
+version = "0.6.6"
 edition = "2021"
 publish = false
 
@@ -17,7 +17,7 @@ serde_json = "1.0.157"
 serde_json = "1.0.157"
 
 [profile.release]
-opt-level = "s"
+opt-level = 3
 lto = "thin"
 codegen-units = 1
 strip = "debuginfo"

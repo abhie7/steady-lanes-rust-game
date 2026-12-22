@@ -1,10 +1,26 @@
 # Steady Lanes
 
-Two cars. One focus. An offline Rust and Macroquad arcade game for portrait screens.
+**Two cars. One focus.**
 
-## Play now
+Your left thumb steers one car. Your right thumb steers the other. A circle is worth one point, a square ends the run, and the circle you let slip past counts as a miss. How long can you keep both sides going?
 
-On this Mac, open **dist/Steady Lanes.app**. The standalone build doesn't need a running development server. Choose Play for a scored run or Practice to continue through mistakes.
+[Download for Android](https://github.com/abhie7/steady-lanes-rust-game/releases/latest/download/SteadyLanes.apk) · [All releases](https://github.com/abhie7/steady-lanes-rust-game/releases)
+
+<p>
+  <img src="docs/screenshots/home.png" width="30%" alt="Home screen with two cars and the starting speed selector">
+  <img src="docs/screenshots/play.png" width="30%" alt="Two cars collecting circles and dodging squares on the road">
+  <img src="docs/screenshots/four-cars.png" width="30%" alt="Four cars in practice, each with its own color and pair of lanes">
+</p>
+
+### Why play?
+
+Steady Lanes is for the spare minute when you want a game you can get straight into. Learn the two-thumb rhythm in the playable tour, chase your own record, or use Practice to see how many misses you can turn into clean passes. Runs and records stay on your device. Gameplay works offline.
+
+- **Pick your pace.** Choose from nine starting speeds between 0.5× and 7×. Fixed keeps the rhythm steady. Rising gradually asks more of you.
+- **Try four cars.** Open Settings → Modes. Each thumb now covers two tap zones, each with its own car and pair of lanes.
+- **Make it yours.** Six themes, optional haptics, quiet-by-default audio, and reduced motion.
+
+## Controls
 
 | Action | Touch / mouse | Keyboard |
 | --- | --- | --- |
@@ -15,15 +31,9 @@ On this Mac, open **dist/Steady Lanes.app**. The standalone build doesn't need a
 | Pause or resume | Pause or Resume | Escape or Space |
 | Select speed | Tap or drag the slider from 0.5× to 7× | Left and right on home |
 
-Collect the circles and avoid filled squares. Both shapes match their car. Fixed holds your chosen speed. Rising adds 0.01× about every 0.36 seconds throughout the run. Each circle adds exactly one point. One missed circle or collision ends a scored run. Use both hands on the keyboard to switch simultaneously. Open the sliders at top right for themes, sound, haptics and reduced motion. Haptic feedback is mobile-only.
+A scored run ends when you miss a circle or hit a square. Resume gives you a three-count over the frozen road. Practice keeps rolling and counts would-be deaths.
 
-Resume counts 1, 2, 3 over the frozen road. After a loss, wait for the two buttons to brighten (550 ms) and tap Retry or Home. Earlier touches cannot trigger them.
-
-Settings → Modes → Start scored run starts four-car play. Each quarter of the road controls its own car across two lanes (A/S/K/L on desktop). Its records are separate from classic runs.
-
-Settings → Game → Run history lists completed runs and runs exited through Pause, newest first. Android’s Check for updates contacts the public GitHub release feed on demand and downloads the newer APK with a progress indicator, checks its package and signing certificate, and opens the Android installation prompt. Tap Memory use in Settings → About for current process PSS. Switching apps pauses and checkpoints an active Android run for recovery.
-
-When updating, install over the existing app to retain your settings. Scores for matching speed labels carry over. The old save is backed up on the first write. Retired half-step presets round down to the next available whole speed. Open Settings → Game → Replay tour for the playable driving lesson. Steer with either thumb, or use A/D or the arrow keys on Mac.
+**Progress and updates.** Settings → Game holds run history and the playable tour. Personal bests are tracked separately by starting speed, Fixed/Rising, and car count. To retain progress on Android, install an update over the existing game. Settings → About lets you check GitHub for updates or inspect current memory use.
 
 ## Local development
 
@@ -48,7 +58,7 @@ cargo check --locked --lib --target aarch64-apple-ios
 
 To regenerate the local UI previews without changing your saved preferences on macOS, run `STEADY_PREVIEW=1 cargo run --locked`. The preview switch is only present in debug builds.
 
-The Android script produces both an installable release APK and an **unsigned** release bundle for ARM64. After enabling USB debugging on your phone, connect it to this Mac, accept the device prompt and run
+Rust release builds use speed optimization (level 3), thin LTO, and one codegen unit. The Android script selects Gradle’s release variant and produces both an installable release APK and an **unsigned** release bundle for ARM64. After enabling USB debugging on your phone, connect it to this Mac, accept the device prompt and run
 
 ```sh
 source scripts/env.sh
@@ -57,7 +67,7 @@ adb install -r dist/SteadyLanes.apk
 adb shell am start -n app.steadylanes.game/.MainActivity
 ```
 
-Only use the install command with your intended test phone attached. The debug signing key is local to this environment. Keep it to update that build in place.
+The GitHub APK retains the original local debug signing certificate so existing players can update in place. Signing and compiler optimization are independent. For a separate distribution using your own release certificate, set `STEADY_RELEASE_KEYSTORE` and `STEADY_RELEASE_ALIAS` before running the Android script. It prompts for the password. An APK signed with a different key requires a separate install from the GitHub build.
 
 ## Project layout
 
@@ -70,7 +80,7 @@ Only use the install command with your intended test phone attached. The debug s
 | `src/ui/` | Logical viewport, shared controls, menus, road rendering and palettes |
 | `src/storage.rs`, `src/platform/` | Versioned local data, application paths, JNI and haptics |
 | `assets/` | Embedded art, audio, fonts and font licence |
-| `mobile/` | Android Gradle project, future iOS host and Mac bundle metadata |
+| `mobile/` | Android Gradle project, iOS host and Mac bundle metadata |
 | `scripts/`, `tools/` | Environment, build commands, artwork and sound source, notices |
 | `dist/`, `target/` | Local deliverables and generated build files |
 
