@@ -28,7 +28,14 @@ pub fn launch() {
         },
         ..Default::default()
     };
-    macroquad::Window::from_config(conf, play());
+    // Sprites and glyphs are quads. Right-size each reusable GPU batch for 512 quads.
+    let config = macroquad::conf::Conf {
+        miniquad_conf: conf,
+        draw_call_vertex_capacity: 2048,
+        draw_call_index_capacity: 3072,
+        ..Default::default()
+    };
+    macroquad::Window::from_config(config, play());
 }
 
 #[cfg(target_os = "android")]
